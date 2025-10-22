@@ -1,0 +1,2174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Bereitstellungsraum – Einsatzverwaltung</title>
+
+<!-- Icon-Font & PDF (Clientseitig) -->
+<style>
+  
+/* ===== Minimal Normalize (offline) ===== */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+button,input,select,textarea{font:inherit}
+img{max-width:100%;display:block}
+table{border-collapse:collapse;border-spacing:0}
+/* ===== Print sheet ===== */
+@media print{
+  body{background:#fff !important;color:#000 !important}
+  #printArea{display:block !important}
+  .app, header, .wrap, .sidebar, .controls, .no-print{display:none !important}
+  .print-sheet{page-break-after:always}
+  .print-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8mm}
+  .print-title{font-size:14pt;font-weight:600}
+  .print-meta{font-size:9pt;text-align:right}
+  .print-table{width:100%;border:1px solid #000}
+  .print-table th, .print-table td{border:1px solid #000;padding:3px 4px;font-size:9pt;vertical-align:top}
+  .print-footer{margin-top:8mm;font-size:9pt;display:flex;justify-content:space-between}
+}
+#printArea{display:none;padding:12mm}
+.print-badge{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#fde68a;border:1px solid #f59e0b;padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.15);z-index:9999}
+
+/* ===================== Theme-Varianten ===================== */
+  :root[data-theme="dark"]{
+    --bg:#0f172a;            /* slate-900 */
+    --panel:#111827;         /* gray-900 */
+    --muted:#1f2937;         /* gray-800 */
+    --card:#0b1222;          /* custom */
+    --text:#e5e7eb;          /* gray-200 */
+    --soft:#94a3b8;          /* slate-400 */
+    --accent:#22c55e;        /* green-500 */
+    --accent-2:#60a5fa;      /* blue-400 */
+    --warn:#f59e0b;          /* amber-500 */
+    --danger:#ef4444;        /* red-500 */
+    --surface-alpha-1: rgba(255,255,255,0.03);
+    --surface-alpha-2: rgba(255,255,255,0.04);
+    --surface-alpha-3: rgba(255,255,255,0.06);
+    --surface-alpha-4: rgba(255,255,255,0.08);
+    --bg-gradient: radial-gradient(1200px 800px at 70% -10%, #1b2a4d 0%, #0a1020 60%, #050913 100%);
+  }
+  :root[data-theme="light"]{
+    --bg:#f5f6fa;
+    --panel:#ffffff;
+    --muted:#eef1f5;
+    --card:#ffffff;
+    --text:#0f172a;
+    --soft:#475569;
+    --accent:#16a34a;
+    --accent-2:#2563eb;
+    --warn:#d97706;
+    --danger:#dc2626;
+    --surface-alpha-1: rgba(0,0,0,0.03);
+    --surface-alpha-2: rgba(0,0,0,0.04);
+    --surface-alpha-3: rgba(0,0,0,0.08);
+    --surface-alpha-4: rgba(0,0,0,0.10);
+    --bg-gradient: radial-gradient(1200px 800px at 70% -10%, #ffffff 0%, #f3f6fb 60%, #e8eef9 100%);
+  }
+
+  html,body{height:100%;}
+  body{
+    background: var(--bg-gradient);
+    color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
+    overflow:hidden;
+  }
+
+  /* Layout */
+  .app{
+    display:grid;
+    grid-template-columns: 1fr; /* wird dynamisch mit Sidebar erweitert */
+    grid-template-rows: auto 1fr auto;
+    height:100dvh;
+  }
+  header{
+    display:flex; align-items:center; gap:.75rem;
+    padding:.75rem 1rem; background:var(--surface-alpha-1); border-bottom:1px solid var(--surface-alpha-3);
+    position:sticky; top:0; backdrop-filter: blur(6px);
+  }
+  header .title{
+    font-weight:700; letter-spacing:.3px; font-size:1.1rem;
+  }
+  header .briefkopf{
+    margin-left:auto; font-size:.9rem; color:var(--soft);
+  }
+  .wrap{
+    display:grid; grid-template-columns: 1fr; gap:12px; padding:12px; overflow:hidden;
+  }
+  .with-sidebar .wrap{ grid-template-columns: minmax(520px,1fr) 340px; }
+  aside{
+    background: var(--surface-alpha-1); border:1px solid var(--surface-alpha-3);
+    border-radius:16px; padding:10px; overflow:auto; min-height:0;
+  }
+  main{
+    display:grid; grid-template-rows: auto auto 1fr; gap:12px; min-height:0;
+  }
+
+  /* Karten/Boxen */
+  .card{
+    background: linear-gradient(180deg, var(--surface-alpha-2), var(--surface-alpha-1));
+    border:1px solid var(--surface-alpha-3);
+    border-radius:16px; padding:12px;
+  }
+  .card h3{margin:.2rem 0 .6rem 0; font-size:1rem}
+  .subtle{color:var(--soft); font-size:.9rem}
+  .row{display:flex; gap:8px; flex-wrap:wrap}
+  .row > *{flex:1}
+  .row.two > *{flex:0 0 calc(50% - 4px)}
+  .row.three > *{flex:0 0 calc(33.333% - 6px)}
+  label{display:block; font-size:.8rem; color:var(--soft); margin-bottom:2px}
+  input, select, textarea{
+    width:100%; padding:.55rem .6rem; border-radius:10px; border:1px solid var(--surface-alpha-3);
+    background: var(--surface-alpha-2); color:var(--text); outline:none;
+  }
+  textarea{resize:vertical; min-height:60px}
+  .btn{
+    display:inline-flex; align-items:center; gap:.5rem; padding:.55rem .8rem; border-radius:999px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 18%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
+    border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    color: #fff; cursor:pointer; user-select:none;
+  }
+  .btn.secondary{
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-2) 20%, transparent), color-mix(in srgb, var(--accent-2) 8%, transparent));
+    border-color: color-mix(in srgb, var(--accent-2) 50%, transparent);
+  }
+  .btn.warn{
+    background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 22%, transparent), color-mix(in srgb, var(--warn) 8%, transparent));
+    border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+  }
+  .btn.danger{
+    background: linear-gradient(180deg, color-mix(in srgb, var(--danger) 24%, transparent), color-mix(in srgb, var(--danger) 8%, transparent));
+    border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  }
+  .btn.ghost{ background:transparent; border:1px solid var(--surface-alpha-3); color:var(--text)}
+  .btn:disabled{opacity:.5; cursor:not-allowed}
+
+  /* Tabelle */
+  .table{
+    width:100%; border-collapse:separate; border-spacing:0 8px; font-size:.95rem;
+  }
+  .table thead th{ font-weight:600; color:var(--soft); text-align:left; padding:6px 8px; position:sticky; top:0; background:transparent; backdrop-filter: blur(4px);}
+  .table tbody tr{ background: var(--surface-alpha-1); }
+  .table tbody td{
+    padding:10px 8px; border-top:1px solid var(--surface-alpha-3); border-bottom:1px solid var(--surface-alpha-3);
+  }
+  .table tbody tr td:first-child{ border-left:1px solid var(--surface-alpha-3); border-top-left-radius:12px; border-bottom-left-radius:12px;}
+  .table tbody tr td:last-child{ border-right:1px solid var(--surface-alpha-3); border-top-right-radius:12px; border-bottom-right-radius:12px;}
+
+  .strength b u{font-weight:800; text-decoration:underline}
+
+  /* Badges */
+  .badge{display:inline-flex; align-items:center; gap:.3rem; border-radius:999px; padding:.2rem .5rem; font-size:.75rem; background:var(--surface-alpha-2); border:1px solid var(--surface-alpha-3)}
+  .badge.green{ background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: color-mix(in srgb, var(--accent) 40%, transparent)}
+  .badge.blue{ background: color-mix(in srgb, var(--accent-2) 20%, transparent); border-color: color-mix(in srgb, var(--accent-2) 45%, transparent)}
+  .badge.purple{ background: rgba(168,85,247,.2); border-color: rgba(168,85,247,.45)}
+
+  /* Sidebar */
+  .statlist{display:grid; grid-template-columns: 1fr; gap:8px; }
+  .statlist .item{display:flex; justify-content:space-between; align-items:center; padding:.5rem .7rem; border-radius:12px;
+    background: var(--surface-alpha-2); border:1px solid var(--surface-alpha-3);}
+  .statlist .key{color:var(--soft); font-size:.9rem}
+  .statlist .val{font-weight:700}
+
+  /* Modals */
+  .modal{
+    position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:50;
+  }
+  .modal.show{display:flex}
+  .modal .box{
+    width:min(820px, 92vw); background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 98%, transparent), color-mix(in srgb, var(--panel) 98%, transparent));
+    border:1px solid var(--surface-alpha-4); border-radius:18px; padding:14px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  }
+  .modal .footer{display:flex; justify-content:flex-end; gap:8px; margin-top:10px}
+
+  /* Responsive Helfer */
+  @media (max-width: 900px){
+    .with-sidebar .wrap{ grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px){
+    header .briefkopf{display:none}
+    .row.two > *,.row.three > *{flex:1 1 100%}
+    .table{font-size:.9rem}
+  }
+
+  /* größerer Lagemeldungs-Counter (sichtbar & abgesetzt) */
+  #lageTimerLabel{
+    font-size:1.25rem;
+    font-weight:800;
+    padding:.35rem .6rem;
+    border-radius:10px;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border:1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    color: var(--text);
+    display:inline-flex;
+    align-items:center;
+    gap:.5rem;
+  }
+
+  /* Warnzustand am Counter: orange/rot, auffälliger */
+  #lageTimerLabel.warn{
+    background: linear-gradient(180deg, color-mix(in srgb, var(--warn) 24%, transparent), color-mix(in srgb, var(--danger) 10%, transparent));
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+  }
+
+  #lageWarn{ margin-left:.5rem; }
+
+  .blink{ animation: blink 1s infinite }
+  @keyframes blink{ 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ===== iOS / Tablet Compatibility & Scaling Fixes ===== */
+
+  /* ===== Global UI scaling ===== */
+  :root{ --ui-scale: 1; --types-scale: 1; }
+  html{ font-size: calc(var(--base-font) * var(--ui-scale)); }
+  /* Types/Strength modal scaling */
+  #typesModal .box{ font-size: calc(1rem * var(--types-scale)); }
+  @media (max-width: 900px){
+    :root{ --ui-scale: .95 }
+    [data-mode="smartphone"]{ --ui-scale: .9 }
+    [data-mode="tablet"]{ --ui-scale: .95 }
+  }
+
+  /* Fallback for older Safari lacking dynamic viewport units */
+  .app{ height:100vh; height:100dvh; }
+  /* Smooth momentum scrolling on iOS for scrollable panes */
+  .wrap, aside, section.card[style*="overflow:auto"], #typesContent { -webkit-overflow-scrolling: touch; }
+  /* Backdrop blur needs the WebKit prefix on iOS */
+  header, .table thead th { -webkit-backdrop-filter: blur(6px); }
+  /* Mode-driven base font size (for perceived resolution) */
+  :root{ --base-font:16px; }
+  html{ font-size: var(--base-font); }
+  [data-mode="smartphone"]{ --base-font:15px; }
+  [data-mode="tablet"]{ --base-font:16px; }
+  [data-mode="laptop"]{ --base-font:16px; }
+
+/* ===== Laptop Full HD (1920x1080) tuning ===== */
+@media (min-width: 1600px) and (min-height: 900px){
+  [data-mode="laptop"]{
+    --base-font:17px;      /* slightly larger base */
+    --ui-scale:1.06;       /* gentle overall scale-up */
+  }
+  /* widen content-to-sidebar ratio a bit on large screens */
+  .with-sidebar .wrap{ grid-template-columns: minmax(640px,1fr) 360px; gap:14px; }
+  /* limit types modal height for readability */
+  #typesModal .box{ width:min(1320px, 94vw); max-height:80vh; }
+}
+
+  /* Mode-specific layout tweaks */
+  [data-mode="tablet"].with-sidebar .wrap{ grid-template-columns:minmax(420px,1fr) 320px; }
+  [data-mode="smartphone"].with-sidebar .wrap{ grid-template-columns:1fr; }
+  /* Fallback colors when color-mix() is unsupported */
+  @supports not (background: color-mix(in srgb, red 50%, transparent)){
+    .btn{ background: var(--accent); border-color: var(--accent); }
+    .btn.secondary{ background: var(--accent-2); border-color: var(--accent-2); }
+    .btn.warn{ background: var(--warn); border-color: var(--warn); }
+    .btn.danger{ background: var(--danger); border-color: var(--danger); }
+  }
+
+
+/* ===== Wider layout for Typenzählung & Stärken in typesModal ===== */
+@media (min-width: 1600px) and (min-height: 900px){
+  /* Make the content list and side info breathe */
+  #typesModal .box{ width:min(1320px, 94vw); max-height:80vh; }
+  #typesModal #typesContent{
+    max-height:70vh; overflow:auto; width:100%;
+  }
+  /* Qualification totals: use horizontal space instead of stacking tall */
+  #qualiTotals{
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:8px;
+  }
+  /* Any tables inside the types content should use full width */
+  #typesContent .table, #typesContent table{ width:100%; table-layout:auto; }
+}
+
+/* Keep the modal from growing taller; scrolling inside content only */
+#typesModal .box{ max-height:80vh; }
+
+
+/* ===== Global scaling normalization (Laptop 1920x1080) ===== */
+:root{ --ui-scale: 1; --types-scale: 1; }
+html{ font-size: calc(var(--base-font) * var(--ui-scale)); }
+
+/* Mode-driven base font */
+:root{ --base-font:16px; }
+[data-mode="smartphone"]{ --base-font:15px; }
+[data-mode="tablet"]{ --base-font:16px; }
+[data-mode="laptop"]{ --base-font:16px; }
+
+/* Make modals flex so footers stick to bottom while content scrolls */
+.modal .box{ display:flex; flex-direction:column; }
+.modal .box > .footer{ margin-top:auto; }
+
+/* Laptop Full HD tuning */
+@media (min-width: 1600px) and (min-height: 900px){
+  [data-mode="laptop"]{
+    --base-font:17px;
+    --ui-scale:1.06;
+  }
+  /* Wider main layout with sidebar */
+  .with-sidebar .wrap{ grid-template-columns: minmax(720px, 1fr) 360px; gap:14px; }
+
+  /* Generic modal width + cap height; content scrolls */
+  .modal .box{ width:min(1320px, 94vw); max-height:80vh; }
+
+  /* Specific function modals that benefit from width */
+  #typesModal .box,
+  #groupModal .box,
+  #arrivalModal .box,
+  #releaseModal .box,
+  #editModal .box,
+  #deviceModal .box{ width:min(1320px, 94vw); max-height:80vh; }
+
+  /* Ensure inner scroll areas use the width */
+  #typesContent{ width:100%; max-height:70vh; overflow:auto; }
+  #groupModal .box section[style*="overflow:auto"],
+  #arrivalModal .box section[style*="overflow:auto"],
+  #releaseModal .box section[style*="overflow:auto"],
+  #editModal .box section[style*="overflow:auto"]{ max-height:70vh; }
+
+  /* Tables inside modals use full width */
+  #typesModal .box .table, #typesModal .box table,
+  #groupModal .box .table, #groupModal .box table,
+  #arrivalModal .box .table, #arrivalModal .box table,
+  #releaseModal .box .table, #releaseModal .box table,
+  #editModal .box .table, #editModal .box table{ width:100%; table-layout:auto; }
+
+  /* Qualification totals grid uses horizontal space */
+  #qualiTotals{ display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:8px; }
+}
+
+/* Make table header/backdrop smoothing consistent */
+.table { width:100%; border-collapse:separate; border-spacing:0 8px; }
+.table thead th { position:sticky; top:0; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+/* Keep iOS scroll smooth in scroll panes */
+#typesContent, section.card[style*="overflow:auto"]{ -webkit-overflow-scrolling: touch; }
+
+
+/* Edit modal tweaks */
+#editModal .box{ width:min(1320px, 94vw); max-height:80vh; }
+#editModal details[open] summary ~ * { margin-top:6px; }
+
+
+/* Ensure action buttons are visible */
+.table td:last-child{ white-space:nowrap }
+
+#typesTotalBrief{
+  font-size: 1.8rem;
+  padding: 8px 14px;
+  font-weight: 700;
+}
+@media (min-width:1600px) and (min-height:900px){
+  #typesTotalBrief{ font-size: 2.2rem; }
+}
+</style>
+
+<link rel="manifest" href="manifest.webmanifest?v=28">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
+
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <i class="fa-solid fa-truck-medical"></i>
+    <div class="title">Bereitstellungsraum – Einsatzverwaltung</div>
+    <div class="briefkopf" id="briefkopfMini">–</div>
+
+    <!-- Button umbenannt -->
+    <button class="btn ghost" id="btnTypeStats" title="Übersicht Einsatzkräfte"><i class="fa-solid fa-list-ol"></i><span class="hide-sm"> Übersicht Einsatzkräfte</span></button>
+
+    <button class="btn ghost" id="btnEditHeader" title="B-Raum-Daten bearbeiten"><i class="fa-solid fa-pen"></i><span class="hide-sm"> Briefkopf</span></button>
+    <button class="btn secondary" id="btnPrintlage" title="Lagemeldung jetzt als PDF"><i class="fa-regular fa-file-pdf"></i> Lagemeldung</button>
+
+    <!-- Neuer Button: Bereitstellungsraum auflösen (Abschlussprotokoll) -->
+    <button class="btn danger" id="btnDissolve" title="Bereitstellungsraum auflösen und Abschlussprotokoll erstellen"><i class="fa-solid fa-file-lines"></i><span class="hide-sm"> Bereitstellungsraum auflösen</span></button>
+  
+    <button class="btn ghost" id="btnZoomOut" title="Anzeige verkleinern">A−</button>
+    <button class="btn ghost" id="btnZoomIn" title="Anzeige vergrößern">A+</button>
+    </header>
+
+  <div class="wrap">
+    <main>
+      <!-- Stammdaten -->
+      <section class="card" id="stammdatenCard">
+        <h3><i class="fa-solid fa-hospital-user"></i> Stammdaten Bereitstellungsraum</h3>
+        <div class="subtle">Die Angaben erscheinen als Briefkopf auf PDF-Dokumenten.</div>
+        <div class="row three" id="stammdatenForm">
+          <div><label>Name Bereitstellungsraum</label><input id="s_name" placeholder="z. B. Bereitstellungsraum West" /></div>
+          <div><label>Örtlichkeit</label><input id="s_ortlichkeit" placeholder="Sporthalle, Parkplatz …"/></div>
+          <div><label>Straße</label><input id="s_strasse" placeholder="Musterweg 1"/></div>
+          <div><label>Ort</label><input id="s_ort" placeholder="71287 Weissach"/></div>
+          <div><label>Funkrufname</label><input id="s_funk" placeholder="Leitstelle/Leitung"/></div>
+          <div><label>Funkgruppe</label><input id="s_grp" placeholder="z. B. 415"/></div>
+          <div><label>Leiter Bereitstellungsraum</label><input id="s_leiter" placeholder="Name"/></div>
+          <div><label>Mobilnummer</label><input id="s_mobil" placeholder="+49 …"/></div>
+          <div style="align-self:end; display:flex; gap:8px">
+            <button class="btn" id="btnSaveHeader"><i class="fa-solid fa-floppy-disk"></i> Speichern</button>
+            <button class="btn ghost" id="btnHideHeader"><i class="fa-solid fa-eye-slash"></i> Ausblenden</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Registrierung -->
+      <section class="card">
+        <h3><i class="fa-solid fa-plus-circle"></i> Fahrzeug registrieren</h3>
+
+        <!-- Funkrufname (manuell) + Typ wird automatisch erkannt; Organisation wird automatisch erkannt aus Funkrufname -->
+        <div class="row two">
+          <div>
+            <label>Funkrufname (Organisation wird automatisch erkannt)</label>
+            <input id="f_funk" placeholder="z. B. RK WEI 19-1 oder HEROS LEO 21/25 ..." />
+          </div>
+
+          <div>
+            <label>Typ (automatisch / Auswahl)</label>
+            <select id="f_type_select">
+              <option value="">(nicht gesetzt)</option>
+            </select>
+            <input id="f_typ" placeholder="wird erkannt …" readonly style="margin-top:6px"/>
+          </div>
+        </div>
+
+        <div class="row three" style="margin-top:6px">
+          <div><label>Kapazität – liegend</label><input type="number" id="f_liegend" min="0" value="0"/></div>
+          <div><label>Kapazität – sitzend</label><input type="number" id="f_sitzend" min="0" value="0"/></div>
+          <div style="display:flex; gap:8px; align-items:flex-end;">
+            <button class="btn" id="btnAddVehicle"><i class="fa-solid fa-truck-medical"></i> Fahrzeug anlegen</button>
+          </div>
+        </div>
+
+        <div class="row three" style="margin-top:6px">
+          <div><label>Sonderbeladung &amp; Ausbildung</label><input id="f_sonder" placeholder="z. B. Atemschutz, PSNV, Technikhelfer, Betreuungshelfer, SpCO Messung"/></div>
+          <div id="heros_kreis_div" style="display:none"><label>Heros Kreis (z. B. BB)</label><input id="heros_kreis" placeholder="BB" maxlength="4"/></div>
+          <div style="display:flex; gap:8px; align-items:flex-end;">
+          </div>
+        </div>
+
+        <!-- Heros specific selects (optional, not required) -->
+        <div id="heros_controls" style="margin-top:8px; display:none">
+          <div class="subtle">Heros-Optionen (optional)</div>
+          <div class="row three" style="margin-top:6px">
+            <div>
+              <label>Einheit (Heros)</label>
+              <select id="heros_unit_select"></select>
+            </div>
+            <div>
+              <label>Fahrzeug (Heros)</label>
+              <select id="heros_vehicle_select"></select>
+            </div>
+            <div>
+              <label>Akt. Funkrufname</label>
+              <input id="heros_preview" readonly />
+            </div>
+          </div>
+        </div>
+
+        <details style="margin-top:6px">
+          <summary class="subtle"><i class="fa-solid fa-user-group"></i> Qualifikationen & Stärkemeldung</summary>
+          <div class="row three" style="margin-top:8px">
+            <div><label>VF</label><input type="number" id="q_vf" min="0" value="0"></div>
+            <div><label>ZF</label><input type="number" id="q_zf" min="0" value="0"></div>
+            <div><label>Arzt</label><input type="number" id="q_arzt" min="0" value="0"></div>
+            <div><label>GF</label><input type="number" id="q_gf" min="0" value="0"></div>
+            <div><label>NFS</label><input type="number" id="q_nfs" min="0" value="0"></div>
+            <div><label>RS</label><input type="number" id="q_rs" min="0" value="0"></div>
+            <div><label>RH</label><input type="number" id="q_rh" min="0" value="0"></div>
+            <div><label>SAN</label><input type="number" id="q_san" min="0" value="0"></div>
+            <div><label>Helfer</label><input type="number" id="q_h" min="0" value="0"></div>
+            <div><label>Hund</label><input type="number" id="q_hund" min="0" value="0"></div>
+            <div style="display:flex; align-items:flex-end"><span class="badge purple">Stärke: <span id="strengthPreview">0/0/0/<b><u>0 (0)</u></b></span></span></div>
+            <div style="display:flex; align-items:flex-end; justify-content:flex-end">
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Übersicht -->
+      <section class="card" style="min-height:0; overflow:auto">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px">
+          <h3 style="margin:0"><i class="fa-solid fa-clipboard-list"></i> Übersicht (Fahrzeuge & Gruppen)</h3>
+          <span class="badge blue" id="gesamtCount">0 Einträge</span>
+          <div style="margin-left:auto; display:flex; gap:8px">
+            <button class="btn secondary" id="btnGroup"><i class="fa-solid fa-object-group"></i> Gruppieren</button>
+            <button class="btn ghost" id="btnUngroup"><i class="fa-solid fa-rectangle-list"></i> Gruppierung lösen</button>
+          </div>
+        </div>
+
+        <table class="table" id="listTable">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="checkAll"></th>
+              <th>Bezeichnung</th>
+              <th>Typ / Modul</th>
+              <th>Stärke</th>
+              <th>Sonderbeladung</th>
+              <th>Eintreffzeit</th>
+              <th>Aufenthalt</th>
+              <th>Aktionen</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <!-- Sidebar: Typen/Modul-Übersicht -->
+    <aside id="sidebar" class="card" style="display:none">
+      <h3><i class="fa-solid fa-layer-group"></i> Typen & Module</h3>
+      <div class="subtle" style="margin-bottom:6px">Gesamtanzahlen der aktuell anwesenden Fahrzeuge/Gruppen.</div>
+      <div class="statlist" id="statlist"></div>
+
+      <!-- Rechte untere Ecke: Gesamtstärke aller Fahrzeuge/Gruppen -->
+      <div id="sidebarFooter" style="margin-top:10px; text-align:right; font-weight:700">Gesamtstärke: 0</div>
+    </aside>
+  </div>
+
+  <footer style="padding:6px 12px; color:var(--soft); display:flex; gap:12px; align-items:center">
+    <span id="lageTimerLabel"><i class="fa-regular fa-clock"></i> Lagemeldung in: –:–</span>
+    <span id="lageWarn" class="badge" style="display:none"><i class="fa-solid fa-bell"></i> Lagemeldung in 2 min</span>
+    <span style="margin-left:auto; font-size:.85rem; color:var(--soft)">© René Schneider - DRK OV Weissach-Flacht e.V.</span>
+  </footer>
+</div>
+
+<!-- Modals -->
+<!-- Neues Theme-Modal -->
+<div class="modal" id="themeModal">
+  <div class="box">
+    <h3><i class="fa-solid fa-circle-half-stroke"></i> Design wählen</h3>
+    <div class="subtle">Bitte wählen Sie das gewünschte Farbschema.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" data-theme="light"><i class="fa-solid fa-sun"></i> Hell</button>
+      <button class="btn" data-theme="dark"><i class="fa-solid fa-moon"></i> Dunkel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="deviceModal">
+  <div class="box">
+    <h3><i class="fa-solid fa-display"></i> Gerätemodus wählen</h3>
+    <div class="subtle">Damit die Oberfläche optimal passt.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" data-mode="smartphone"><i class="fa-solid fa-mobile-screen-button"></i> Smartphone</button>
+      <button class="btn" data-mode="tablet"><i class="fa-solid fa-tablet-screen-button"></i> Tablet (11″ quer)</button>
+      <button class="btn" data-mode="laptop"><i class="fa-solid fa-laptop"></i> Laptop/Desktop</button>
+    </div>
+  </div>
+</div>
+
+<!-- Neues Typen-/Stärken-Modal -->
+<div class="modal" id="typesModal">
+  <div class="box">
+    <h3><i class="fa-solid fa-list-ol"></i> Typenzählung & Stärken</h3>
+    <div class="subtle">Dieses Fenster zeigt ausschließlich die Helfer-Übersicht (Qualifikationen) und die Gesamtstärke.</div>
+    <div id="typesContent" style="width:100%; margin-top:6px; max-height:70vh; overflow:auto"></div>
+
+    
+    <div class="row" style="display:flex; gap:8px; align-items:center; justify-content:flex-end; margin-top:8px">
+      <label for="typesZoom" class="subtle">Zoom:</label>
+      <button class="btn ghost" id="typesZoomMinus" title="Zoom -">−</button>
+      <select id="typesZoom" class="input" style="width:auto">
+        <option value="0.75">75%</option>
+        <option value="0.9">90%</option>
+        <option value="1" selected>100%</option>
+        <option value="1.1">110%</option>
+      </select>
+      <button class="btn ghost" id="typesZoomPlus" title="Zoom +">+</button>
+    </div>
+        
+<div style="display:flex; justify-content:flex-end; margin-top:8px"><span id="typesTotalBrief" class="badge">0/0/0/0 (0)</span></div>
+<div class="footer">
+      <button class="btn ghost" id="typesClose">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="arrivalModal">
+  <div class="box">
+    <h3><i class="fa-solid fa-calendar-check"></i> Ankunft im Bereitstellungsraum</h3>
+    <div class="row two" style="margin-top:6px">
+      <div><label>Datum</label><input type="date" id="arr_date"></div>
+      <div><label>Uhrzeit</label><input type="time" id="arr_time" step="60"></div>
+    </div>
+    <div class="footer">
+      <button class="btn ghost" id="arr_cancel">Abbrechen</button>
+      <button class="btn" id="arr_ok"><i class="fa-solid fa-check"></i> Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="groupModal">
+  <div class="box">
+    <h3><i class="fa-solid fa-object-group"></i> Taktische Einheit bilden</h3>
+    <div class="row two" style="margin-top:6px">
+      <div>
+        <label>Einheit (Auswahl)</label>
+        <select id="g_select">
+          <option>Modul-Führung</option>
+          <option>Modul-Sanität</option>
+          <option>Modul-Patiententransport</option>
+          <option>Modul-Betreuung</option>
+          <option>Modul-Technik & Sicherheit</option>
+          <option>FD-Verpflegung</option>
+          <option value="__free__">Freitext …</option>
+        </select>
+      </div>
+      <div><label>Freitext (falls ausgewählt)</label><input id="g_free" placeholder="eigene Bezeichnung"></div>
+      <div><label>Landkreis (z. B. BB, CW, ES …)</label><input id="g_kreis" maxlength="4" placeholder="BB"></div>
+      <div><label>Benennung</label><input id="g_name" placeholder="1"></div>
+    </div>
+    <div class="footer">
+      <button class="btn ghost" id="g_cancel">Abbrechen</button>
+      <button class="btn" id="g_ok"><i class="fa-solid fa-check"></i> Anlegen</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="editModal">
+  <div class="box">
+    <h3><i class="fa-solid fa-user-pen"></i> Eintrag bearbeiten</h3>
+
+    <div class="row two" style="margin-top:6px">
+      <div>
+        <label>Funkrufname (Organisation wird automatisch erkannt)</label>
+        <input id="e_funk" placeholder="z. B. RK WEI 19-1 oder HEROS LEO 21/25 ..." />
+      </div>
+      <div>
+        <label>Typ (automatisch / Auswahl)</label>
+        <select id="e_type_select">
+          <option value="">(nicht gesetzt)</option>
+        </select>
+        <input id="e_typ" placeholder="wird erkannt …" readonly style="margin-top:6px"/>
+      </div>
+    </div>
+
+    <div class="row three" style="margin-top:6px">
+      <div><label>Kapazität – liegend</label><input type="number" id="e_liegend" min="0" value="0"/></div>
+      <div><label>Kapazität – sitzend</label><input type="number" id="e_sitzend" min="0" value="0"/></div>
+      <div><label>Sonderbeladung &amp; Ausbildung</label><input id="e_sonder" placeholder="z. B. Atemschutz, PSNV, Technikhelfer"/></div>
+    </div>
+
+    <details style="margin-top:6px">
+      <summary class="subtle"><i class="fa-solid fa-user-group"></i> Qualifikationen &amp; Stärkemeldung</summary>
+      <div class="row three" style="margin-top:8px">
+        <div><label>VF</label><input type="number" id="eq_vf" min="0" value="0"></div>
+        <div><label>ZF</label><input type="number" id="eq_zf" min="0" value="0"></div>
+        <div><label>Arzt</label><input type="number" id="eq_arzt" min="0" value="0"></div>
+        <div><label>GF</label><input type="number" id="eq_gf" min="0" value="0"></div>
+        <div><label>NFS</label><input type="number" id="eq_nfs" min="0" value="0"></div>
+        <div><label>RS</label><input type="number" id="eq_rs" min="0" value="0"></div>
+        <div><label>RH</label><input type="number" id="eq_rh" min="0" value="0"></div>
+        <div><label>SAN</label><input type="number" id="eq_san" min="0" value="0"></div>
+        <div><label>Helfer</label><input type="number" id="eq_h" min="0" value="0"></div>
+        <div><label>Hund</label><input type="number" id="eq_hund" min="0" value="0"></div>
+        <div style="display:flex; align-items:flex-end"><span class="subtle">Stärke: <span id="e_strengthPreview">0/0/0/<b><u>0 (0)</u></b></span></span></div>
+      </div>
+    </details>
+
+    <div class="row two" style="margin-top:6px">
+      <div><label>Fahrzeugführer</label><input id="e_fuehrer" placeholder="Name"/></div>
+      <div><label>Mobilnummer</label><input id="e_mobil" placeholder="+49 …"/></div>
+    </div>
+
+    <div class="footer">
+      <button class="btn ghost" id="e_cancel">Abbrechen</button>
+      <button class="btn" id="e_ok"><i class="fa-solid fa-save"></i> Speichern</button>
+    </div>
+  </div>
+</div>
+    <div class="footer">
+      <button class="btn ghost" id="e_cancel">Abbrechen</button>
+      <button class="btn" id="e_ok"><i class="fa-solid fa-save"></i> Speichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="releaseModal">
+  <div class="box">
+    <h3><i class="fa-solid fa-door-open"></i> Einheit / Fahrzeug entlassen – Einsatzauftrag</h3>
+    <div class="row two" style="margin-top:6px">
+      <div><label>Auftrag</label><input id="r_auftrag" placeholder="Kurzbeschreibung"/></div>
+      <div><label>Einsatzort</label><input id="r_ort" placeholder="Adresse/Ort"/></div>
+      <div><label>Ansprechpartner</label><input id="r_anps" placeholder="Name / Erreichbarkeit"/></div>
+      <div><label>Funkgruppe</label><input id="r_grp" placeholder="z. B. 415"/></div>
+      <div class="row" style="flex:1 1 100%">
+        <div><label>Bemerkungen</label><textarea id="r_bem"></textarea></div>
+      </div>
+      <div><label>Datum</label><input type="date" id="r_date"></div>
+      <div><label>Uhrzeit</label><input type="time" id="r_time" step="60"></div>
+    </div>
+    <div class="footer">
+      <button class="btn ghost" id="r_cancel">Abbrechen</button>
+      <button class="btn danger" id="r_ok"><i class="fa-regular fa-file-pdf"></i> Einsatzauftrag PDF & Entlassen</button>
+    </div>
+  </div>
+</div>
+
+<!-- Akustischer Hinweis -->
+<audio id="beep" preload="auto">
+  <source src="data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABYBbGluZQAAABgAAAAA//8AAP//AAD//wAA//8AAP//AAD//wAA" type="audio/wav">
+</audio>
+
+<script>
+/* ===================== Hilfsdaten & Mapping ===================== */
+const TYPE_MAP = new Map(Object.entries({
+  "10":"KdoW","11":"ELW 1","12":"ELW 2","14":"MZF","17":"PKW/FuKW","18":"FmKW/FüKw","19":"MTW",
+  "23":"RTW-Ber.","25":"KTW-A1","26":"KTW-B","27":"KTW-4","28":"GW-San","29":"GW-Beh","31":"LKW-Bt",
+  "38":"GW-Bt","39":"sonst-Bt","41":"EGF","42":"HvO","43":"UHS/MobSan","49":"sonst-San","53":"LKW",
+  "54":"TWA","57":"GW-Log","58":"GW-TuS","59":"sonst-TuS","60":"AB-MANV","61":"AB-MedTch","62":"AB-NotFS",
+  "64":"WLF18","65":"WLF26","68":"MMVE","69":"sonst-Sonder","71":"ÜKAB","72":"KAB","75":"ATV","76":"KRAD",
+  "77":"RhuF","78":"GW-Vet/LKW-Vet","79":"sonst-SonstD","80":"NAselbst","81":"NAW","82":"NEF","83":"RTW",
+  "84":"RTH / ITH","85":"KTW","86":"ITW","87":"RTW-S","89":"sonst-RD","91":"GW-W/WRF-T","92":"SRGF/WRF",
+  "93":"BGF/WRF-B","94":"MRB","96":"BrgRF","97":"GrgRF-gl","99":"sonst.WR/BR"
+}));
+
+const FIRE_TYPE_MAP = new Map(Object.entries({
+  "10":"KdoW","11":"ELW 1","12":"ELW 2","13":"AB-FÜST","14":"MZF","15":"MOBIL","16":"HRT","17":"PKW / Krad",
+  "18":"FmKW","19":"MTW","20":"KTLF","21":"TLF / AB-Lösch","22":"TLF WALD","23":"TLF","24":"TLF",
+  "25":"FLF","26":"AB-Schaum","27":"TroTLF 16","28":"TroTLF","29":"VLF","31":"DLK","32":"DLK",
+  "33":"DLK","34":"DLK","35":"TGM","36":"TGM","39":"sonst. HubRett","40":"MLF / StLF","41":"LF","42":"LF",
+  "43":"HLF","44":"LF","45":"LF","46":"HLF / LF","47":"TSF","48":"TSF-W / KLF","49":"sonst. LF",
+  "50":"VRW","51":"RW 1","52":"RW 2","54":"GW-G","55":"GW-G / GW-Öl","56":"GW-A","57":"GW-S","58":"GW-W",
+  "59":"sonst. GW","61":"SW1000","62":"SW2000","63":"AB-WFS","64":"WLF","65":"WLF","70":"FWK","71":"FWK",
+  "72":"KEF","73":"GW-L / GW-T","74":"GW-L / LKW","75":"Lüfter","76":"Tankwagen","77":"RTB","78":"FLB",
+  "79":"MZB","91":"ErkKW","93":"GW-Dekon-P","94":"sonst. CBRN","95":"GW-ATF","96":"GW-Dekon-V","99":"CBRN-MLK",
+  "80":"NAselbst","81":"NAW","82":"NEF","83":"RTW","84":"RTH / ITH","85":"KTW","86":"ITW","87":"RTW-S","89":"sonst-RD"
+}));
+
+/* HEROS Tabellen (Einheiten und Fahrzeuge) - basierend auf den von dir gelieferten Listen */
+/* Einheiten (nummer => Bezeichnung) */
+const HEROS_UNITS = new Map([
+  // Using the provided list: number -> label (shortened human readable)
+  [10,"Führungsstelle (10)"],[11,"Führungsstelle (11)"],[12,"Führungsstelle (12)"],
+  [13,"Führungsstelle (13)"],[14,"Führungsstelle (14)"],[15,"Führungsstelle (15)"],
+  [16,"Ztr Fü/Kom (16)"],[17,"FG Führung (17)"],[18,"FG KOM A (18)"],[19,"FG Kom B (19)"],
+  [21,"Ztr. 1.TZ (21)"],[22,"BG 1.TZ (22)"],[23,"2.BG 1.TZ (23)"],[24,"FG Not 1.TZ (24)"],
+  [26,"Ztr. 2.TZ (26)"],[27,"BG 2.TZ (27)"],[28,"FG Not 2.TZ (28)"],[31,"FG Infra (31)"],
+  [32,"FG Elektro (32)"],[33,"FG TWV (33)"],[35,"FG Spreng (35)"],[36,"FG WG A (36)"],
+  [37,"FG WG B (37)"],[38,"FG schw. Berg A (38)"],[39,"FG schw. Berg B (39)"],[41,"FG Räum B (41)"],
+  [42,"FG Räum A (42)"],[43,"FG Räum C (43)"],[44,"FG Ort A (44)"],[45,"FG Ort B (45)"],
+  [46,"FG Ort C (46)"],[47,"FG WS/PU A (47)"],[48,"FG WS/PU B (48)"],[49,"FG WS/PU C (49)"],
+  [54,"FG Brücke (54)"],[55,"FG ÖL A (55)"],[56,"FG ÖL B (56)"],[57,"FG ÖL C (57)"],
+  [58,"FG BG-Tauchen (58)"],[61,"Ztr. FZ Log (61)"],[62,"Tr. Schwer Trans (62)"],[63,"FG Log-Mat (63)"],
+  [64,"FG Log-Verpfl (64)"],[65,"Tr. Log SonderFZ (65)"],[71,"Ztr. Sonst (71)"],[72,"1. Gr. Sonst (72)"],
+  [73,"2. Gr. Sonst (73)"],[74,"Tr. Mob. HWP (74)"],[75,"Tr. ES-Sicher (75)"],[76,"Tr. Drohne (76)"],
+  [79,"ÖGA (79)"],[81,"THW-Leitung (81)"],[82,"THW-AZ (82)"],[83,"THW-LogH / LogZ (83)"],
+  [84,"LV (84)"],[85,"Regio (85)"],[86,"OV (86)"],[91,"SEEBA (91)"],[92,"SEELift (92)"],
+  [93,"SEEWA (93)"],[94,"Führungsstelle (94)"],[95,"Führungsstelle (95)"],[96,"Führungsstelle (96)"],
+  [97,"Führungsstelle (97)"],[98,"Führungsstelle (98)"],[99,"Führungsstelle (99)"]
+]);
+
+/* Fahrzeuge (nummer => Bezeichnung) */
+const HEROS_VEHICLES = new Map([
+  [1,"UEAL / BR (1)"],[2,"UEAL / BR (2)"],[3,"UEAL / BR (3)"],[4,"UEAL / BR (4)"],[5,"UEAL / BR (5)"],
+  [6,"UEAL / BR (6)"],[7,"UEAL / BR (7)"],[8,"UEAL / BR (8)"],[9,"UEAL / BR (9)"],[10,"MTW Ztr. (10)"],
+  [11,"FüKW (11)"],[12,"FüKomKW (12)"],[13,"FmKW (13)"],[14,"FüKomKW (14)"],[15,"FMKW (15)"],
+  [17,"MastKW (17)"],[21,"PKW (21)"],[22,"PKW (22)"],[23,"PKW (23)"],[24,"PKW (24)"],
+  [25,"MTW (25)"],[26,"MTW (26)"],[28,"MTW (28)"],[31,"MLW 1 (31)"],[32,"MLW 2 (32)"],
+  [33,"MLW 3 (33)"],[34,"MLW 4 (34)"],[35,"MLW 5 (35)"],[41,"LKW (41)"],[42,"LKW (42)"],
+  [43,"LKW (43)"],[44,"LKW (44)"],[45,"LKW (45)"],[46,"LKW (46)"],[47,"AutoKran (47)"],
+  [49,"2.LKW Gr. (49)"],[51,"GKW (51)"],[52,"GKW II (52)"],[53,"GKW II (53)"],[54,"MzKW (54)"],
+  [55,"MzGW (55)"],[56,"sont. GW (56)"],[57,"BelKW (57)"],[61,"LKW Kipper (61)"],[62,"LKW Kipper (62)"],
+  [63,"LKW Kipper (63)"],[64,"LKW Kipper (64)"],[65,"WLF (65)"],[66,"WLF (66)"],[67,"WLF (67)"],
+  [68,"Sattel LKW (68)"],[71,"Bagger (71)"],[72,"Radlader (72)"],[73,"Teleskoplader (73)"],[74,"Baumasch. (74)"],
+  [75,"Schreitbagger (75)"],[77,"sonst. KFZ (77)"],[78,"sonst. FZ (78)"],[79,"Bus (79)"],[81,"MzBoot (81)"],
+  [82,"MzBoot (82)"],[83,"MzPonton (83)"],[84,"MzPonton (84)"],[85,"sonst WFZ (85)"],[86,"sonst WFZ (86)"],
+  [91,"FüKr (91)"],[92,"stv. FüKr (92)"],[93,"2. stv. Fükr (93)"],[94,"FB (94)"],[95,"FB (95)"],
+  [96,"Tech. Berater (96)"],[97,"Ltr. THW FüSt (97)"],[98,"S6 / FernmeldFÜ (98)"]
+]);
+
+/* Reverse-Map Name -> Code (für Sortierung, soweit eindeutig) */
+const NAME_TO_CODE = (()=> {
+  const m = new Map();
+  for(const [code,name] of TYPE_MAP.entries()){
+    if(!m.has(name)) m.set(name, code);
+  }
+  return m;
+})();
+
+/* ===================== Hilfsfunktionen ===================== */
+let CURRENT_ORG = '';
+
+function detectOrgFromFunk(funkUpper){
+  if(!funkUpper) return '';
+  const m = funkUpper.match(/^\s*([A-ZÄÖÜ0-9]{1,6})\b/);
+  if(!m) return '';
+  const candidate = m[1].toUpperCase();
+  const allowed = { 'AK':'AK','BW':'BW','FL':'FL','JH':'JH','SAMA':'Sama','PEL':'PEL','WW':'WW','RT':'RT','KAT':'KAT','HEROS':'HEROS','RK':'RK' };
+  return allowed[candidate] || '';
+}
+
+/* Heros parsing: sucht Muster wie "HEROS <KREIS?> <...> 21/25 <optional text>"
+   Falls 2 numbers (einheit/vehicle) gefunden, mappt sie über HEROS_UNITS / HEROS_VEHICLES */
+function parseHerosTypeFromFunk(funkUpper){
+  if(!funkUpper) return null;
+  // normalize whitespace
+  const s = funkUpper.trim().toUpperCase();
+  // remove leading HEROS token
+  const rest = s.replace(/^HEROS\b\s*/i,'').trim();
+  if(!rest) return null;
+
+  // Try to find a "<unitNum>/<vehNum>" pattern (e.g., 21/25)
+  const slashMatch = rest.match(/(\d{1,2})\s*\/\s*(\d{1,2})/);
+  if(slashMatch){
+    const unitNum = parseInt(slashMatch[1],10);
+    const vehNum  = parseInt(slashMatch[2],10);
+    const unitLabel = HEROS_UNITS.get(unitNum) || (`Einheit ${unitNum}`);
+    const vehLabel  = HEROS_VEHICLES.get(vehNum) || (`FZ ${vehNum}`);
+    // Compose: Fahrzeug + Einheit (wie gewünscht)
+    return `${vehLabel} ${unitLabel}`;
+  }
+
+  // If not slash, sometimes single numbers might encode vehicle or unit; try to pick two numbers in text
+  const allNums = Array.from(rest.matchAll(/\b(\d{1,2})\b/g)).map(m=>parseInt(m[1],10));
+  if(allNums.length >= 2){
+    const unitNum = allNums[0], vehNum = allNums[1];
+    const unitLabel = HEROS_UNITS.get(unitNum) || (`Einheit ${unitNum}`);
+    const vehLabel  = HEROS_VEHICLES.get(vehNum) || (`FZ ${vehNum}`);
+    return `${vehLabel} ${unitLabel}`;
+  }
+
+  // Fallback: if text contains known vehicle keyword (e.g., MTW) map to that
+  for(const [num,label] of HEROS_VEHICLES.entries()){
+    const short = label.split(' (')[0].toUpperCase();
+    if(rest.includes(short)) return `${label}`;
+  }
+  for(const [num,label] of HEROS_UNITS.entries()){
+    const short = label.split(' (')[0].toUpperCase();
+    if(rest.includes(short)) return `${short}`;
+  }
+
+  return null;
+}
+
+function detectTypeFromFunkruf(str){
+  if(!str) return "";
+  const m = str.match(/(\d{2})-(\d+)\s*$/);
+  if(m){ const code=m[1];
+    if(TYPE_MAP.has(code)) return TYPE_MAP.get(code);
+    if(FIRE_TYPE_MAP.has(code)) return FIRE_TYPE_MAP.get(code);
+    return `Unbekannt (${code})`;
+  }
+  const all = str.match(/\b\d{2}\b/g);
+  if(all && all.length){
+    const code = all[all.length-1];
+    if(TYPE_MAP.has(code)) return TYPE_MAP.get(code);
+    if(FIRE_TYPE_MAP.has(code)) return FIRE_TYPE_MAP.get(code);
+    return `Unbekannt (${code})`;
+  }
+  return "";
+}
+function extractTypeCode(str){
+  if(!str) return null;
+  const m = str.match(/(\d{2})-(\d+)\s*$/);
+  return m ? m[1] : null;
+}
+
+function fmtStrength(q){
+  const a1 = (q.vf|0) + (q.zf|0) + (q.arzt|0);
+  const a2 = (q.gf|0);
+  const a3 = (q.nfs|0) + (q.rs|0) + (q.rh|0) + (q.san|0) + (q.h|0);
+  const a4 = a1 + a2 + a3;
+  const hund = (q.hund|0);
+  return {str:`${a1}/${a2}/${a3}/<b><u>${a4} (${hund})</u></b>`, parts:{a1,a2,a3,a4,hund}};
+}
+
+function nowLocalParts(){
+  const d = new Date();
+  const pad = n=> String(n).padStart(2,'0');
+  return { date: `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
+           time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+
+function humanDuration(ms){
+  const s = Math.max(0, Math.floor(ms/1000));
+  const h = Math.floor(s/3600);
+  const m = Math.floor((s%3600)/60);
+  const ss = s%60;
+  const p = n=> String(n).padStart(2,'0');
+  return `${p(h)}:${p(m)}:${p(ss)}`;
+}
+
+/* ===================== Zustand ===================== */
+let DEVICE_MODE = null; // "smartphone" | "tablet" | "laptop"
+let BRIEF = {};         // Stammdaten für PDFs
+let pendingVehicle = null; // Zwischenspeicher während Ankunftsmodal
+let list = [];          // {id, type:"vehicle"|"group", ...}
+let nextId = 1;
+
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+/* ===================== UI Bindings ===================== */
+
+;
+
+
+/* ===== Offline Icon Shim (replaces Font Awesome) ===== */
+(function(){
+  const map = {
+    "fa-regular fa-clock":"🕒",
+    "fa-regular fa-file-pdf":"📄",
+    "fa-solid fa-bell":"🔔",
+    "fa-solid fa-calendar-check":"📆",
+    "fa-solid fa-check":"✔️",
+    "fa-solid fa-circle-half-stroke":"◑",
+    "fa-solid fa-clipboard-list":"📋",
+    "fa-solid fa-display":"🖥️",
+    "fa-solid fa-door-open":"🚪",
+    "fa-solid fa-eye-slash":"🚫👁",
+    "fa-solid fa-file-lines":"📄",
+    "fa-solid fa-floppy-disk":"💾",
+    "fa-solid fa-hospital-user":"🏥",
+    "fa-solid fa-laptop":"💻",
+    "fa-solid fa-layer-group":"🗂️",
+    "fa-solid fa-list-ol":"🔢",
+    "fa-solid fa-mobile-screen-button":"📱",
+    "fa-solid fa-moon":"🌙",
+    "fa-solid fa-object-group":"🧩",
+    "fa-solid fa-pen":"✏️",
+    "fa-solid fa-plus-circle":"➕",
+    "fa-solid fa-rectangle-list":"📝",
+    "fa-solid fa-save":"💾",
+    "fa-solid fa-sun":"☀️",
+    "fa-solid fa-tablet-screen-button":"📲",
+    "fa-solid fa-truck-medical":"🚑",
+    "fa-solid fa-user-group":"👥",
+    "fa-solid fa-user-nurse":"🧑‍⚕️",
+    "fa-solid fa-user-pen":"✍️"
+  };
+  document.querySelectorAll('i[class*="fa-"]').forEach(el=>{
+    const cls = el.getAttribute('class').trim().replace(/\s+/g,' ');
+    const txt = map[cls] || "⬛";
+    const span = document.createElement('span');
+    span.className = 'ico';
+    span.textContent = txt;
+    span.style.display='inline-block';
+    span.style.lineHeight='1';
+    span.style.fontSize='1.05em';
+    el.replaceWith(span);
+  });
+})();
+/* ===== Safe localStorage wrapper (iOS Private Mode / file://) ===== */
+const ls = {
+  getItem(k){ try { return window.localStorage.getItem(k); } catch(e){ return null; } },
+  setItem(k,v){ try { window.localStorage.setItem(k,v); } catch(e){} },
+  removeItem(k){ try { window.localStorage.removeItem(k); } catch(e){} }
+};
+
+const app = $('#app');
+const sidebar = $('#sidebar');
+const briefMini = $('#briefkopfMini');
+
+/* ============ Theme-Auswahl vor Gerätemodus ============ */
+(function themeFlow(){
+  const saved = ls.getItem('br-theme');
+  const modal = $('#themeModal');
+  if(saved){
+    document.documentElement.setAttribute('data-theme', saved);
+    startDeviceFlow();
+  } else {
+    modal.classList.add('show');
+  }
+  modal.querySelectorAll('button[data-theme]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const theme = btn.dataset.theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      ls.setItem('br-theme', theme);
+      modal.classList.remove('show');
+      startDeviceFlow();
+    });
+  });
+})();
+
+/* Gerätemodus wählen */
+function startDeviceFlow(){
+  const modal = $('#deviceModal');
+  modal.classList.add('show');
+  modal.querySelectorAll('button[data-mode]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      DEVICE_MODE = btn.dataset.mode;
+      document.documentElement.setAttribute('data-mode', DEVICE_MODE);
+      window.dispatchEvent(new Event('DEVICE_MODE_CHANGED'));
+      modal.classList.remove('show');
+      if(DEVICE_MODE === 'smartphone'){ app.classList.remove('with-sidebar'); sidebar.style.display='none'; }
+      else { app.classList.add('with-sidebar'); sidebar.style.display='block'; }
+    });
+  });
+}
+
+/* Stammdaten */
+$('#btnSaveHeader').addEventListener('click', ()=>{
+  BRIEF = {
+    name: $('#s_name').value.trim(),
+    ortlichkeit: $('#s_ortlichkeit').value.trim(),
+    strasse: $('#s_strasse').value.trim(),
+    ort: $('#s_ort').value.trim(),
+    funk: $('#s_funk').value.trim(),
+    grp: $('#s_grp').value.trim(),
+    leiter: $('#s_leiter').value.trim(),
+    mobil: $('#s_mobil').value.trim(),
+    savedAt: new Date().toISOString()
+  };
+  briefMini.textContent = `${BRIEF.name || '—'} · ${BRIEF.ort || ''} · Ltg: ${BRIEF.leiter || ''} · FG: ${BRIEF.grp || ''}`;
+  alert('Stammdaten gespeichert.');
+});
+$('#btnHideHeader').addEventListener('click', ()=> $('#stammdatenCard').style.display='none');
+$('#btnEditHeader').addEventListener('click', ()=> $('#stammdatenCard').style.display='block');
+
+/* Populate f_type_select for given org: FL → FIRE_TYPE_MAP, otherwise TYPE_MAP (including HEROS) */
+function populateTypeSelectForOrg(org){
+  const sel = $('#f_type_select');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">(nicht gesetzt)</option>';
+  if(!org){ CURRENT_ORG = ''; return; }
+  CURRENT_ORG = org;
+  let entries = [];
+  if(org === 'FL' || org === 'KAT'){
+    entries = Array.from(FIRE_TYPE_MAP.entries()).map(([code,label])=> ({code,label}));
+  } else {
+    // For HEROS and other orgs use the standard TYPE_MAP (behave like RK etc.)
+    entries = Array.from(TYPE_MAP.entries()).map(([code,label])=> ({code,label}));
+  }
+  entries.sort((a,b)=>{
+    const an = /^\d+$/.test(a.code) ? parseInt(a.code,10) : 0;
+    const bn = /^\d+$/.test(b.code) ? parseInt(b.code,10) : 0;
+    return an - bn;
+  });
+  for(const e of entries){
+    const opt = document.createElement('option');
+    opt.value = e.code;
+    opt.textContent = `${e.label} (${e.code})`;
+    sel.appendChild(opt);
+  }
+}
+
+/* Auto-Typ aus Funkrufname + automatisch Großbuchstaben + Orga-Erkennung aus Funkrufname
+   HEROS: spezielles Parsing über parseHerosTypeFromFunk */
+$('#f_funk').addEventListener('input', (e)=> {
+  const raw = e.target.value || '';
+  const val = raw.toUpperCase();
+  e.target.value = val;
+
+  const detectedOrg = detectOrgFromFunk(val);
+  populateTypeSelectForOrg(detectedOrg || '');
+
+  if(detectedOrg === 'HEROS'){
+    // if HEROS, try special parsing
+    const herosType = parseHerosTypeFromFunk(val);
+    if(herosType){
+      $('#f_typ').value = herosType;
+    } else {
+      // fallback to detectTypeFromFunkruf (may find numeric 2-digit codes)
+      const fallback = detectTypeFromFunkruf(val);
+      $('#f_typ').value = fallback || '';
+    }
+    // show optional heros controls
+    $('#heros_controls').style.display = 'block';
+    // try to extract kra (two-letter token) after HEROS if present
+    const kraMatch = val.match(/^HEROS\s+([A-Z]{1,4})\b/i);
+    if(kraMatch){ $('#heros_kreis_div').style.display='block'; $('#heros_kreis').value = kraMatch[1]; }
+    else { $('#heros_kreis_div').style.display='none'; $('#heros_kreis').value=''; }
+  } else {
+    $('#heros_controls').style.display = 'none';
+    $('#heros_kreis_div').style.display = 'none';
+
+    // Typenerkennung (like before)
+    let code = null;
+    let m = val.match(/(\d{2})-(\d+)\s*$/);
+    if(m) code = m[1];
+    else {
+      const all = val.match(/\b\d{2}\b/g);
+      if(all && all.length) code = all[all.length - 1];
+    }
+    if(code){
+      let label = null;
+      if(FIRE_TYPE_MAP.has(code) && (detectedOrg === 'FL' || detectedOrg === 'KAT' || !TYPE_MAP.has(code))) label = FIRE_TYPE_MAP.get(code);
+      if(!label && TYPE_MAP.has(code)) label = TYPE_MAP.get(code);
+      if(!label && FIRE_TYPE_MAP.has(code)) label = FIRE_TYPE_MAP.get(code);
+      $('#f_typ').value = label || `Unbekannt (${code})`;
+      const sel = $('#f_type_select');
+      if(sel){
+        const opt = Array.from(sel.options).find(o=>o.value === code);
+        if(opt) sel.value = code;
+      }
+    } else {
+      $('#f_typ').value = detectTypeFromFunkruf(val) || '';
+    }
+  }
+});
+
+/* When a type is selected from the select, set f_type preview */
+$('#f_type_select').addEventListener('change', (e)=>{
+  const code = e.target.value;
+  if(!code){ $('#f_typ').value = ''; return; }
+  if(FIRE_TYPE_MAP.has(code)) $('#f_typ').value = FIRE_TYPE_MAP.get(code);
+  else if(TYPE_MAP.has(code)) $('#f_typ').value = TYPE_MAP.get(code);
+  else $('#f_typ').value = `Unbekannt (${code})`;
+});
+
+/* Live-Stärke */
+['q_vf','q_zf','q_arzt','q_gf','q_nfs','q_rs','q_rh','q_san','q_h','q_hund'].forEach(id=>{
+  $('#'+id).addEventListener('input', ()=>{
+    const q = readQualiInputs();
+    $('#strengthPreview').innerHTML = fmtStrength(q).str;
+  });
+});
+function readQualiInputs(){
+  const gv = id => parseInt($('#'+id).value||'0',10)||0;
+  return { vf:gv('q_vf'), zf:gv('q_zf'), arzt:gv('q_arzt'), gf:gv('q_gf'),
+           nfs:gv('q_nfs'), rs:gv('q_rs'), rh:gv('q_rh'), san:gv('q_san'), h:gv('q_h'), hund:gv('q_hund') };
+}
+
+/* Fahrzeug anlegen -> Ankunftsmodal */
+$('#btnAddVehicle').addEventListener('click', ()=>{
+  const funk = $('#f_funk').value.trim();
+  if(!funk){ alert('Bitte Funkrufname angeben.'); return; }
+
+  const selCode = $('#f_type_select').value;
+  let typText = $('#f_typ').value.trim();
+  // if HEROS and f_typ filled by parse, prefer that
+  if(!typText && selCode){
+    if(FIRE_TYPE_MAP.has(selCode)) typText = FIRE_TYPE_MAP.get(selCode);
+    else if(TYPE_MAP.has(selCode)) typText = TYPE_MAP.get(selCode);
+  }
+
+  const typeCode = extractTypeCode(funk);
+  const lieg = parseInt($('#f_liegend').value||'0',10)||0;
+  const sitz = parseInt($('#f_sitzend').value||'0',10)||0;
+  const sonder = $('#f_sonder').value.trim();
+  const q = readQualiInputs();
+  const strength = fmtStrength(q);
+
+  pendingVehicle = { kind:'vehicle', funk, typText, typeCode, lieg, sitz, sonder, q, strength };
+  const {date,time} = nowLocalParts();
+  $('#arr_date').value = date; $('#arr_time').value = time;
+  $('#arrivalModal').classList.add('show');
+});
+$('#arr_cancel').addEventListener('click', ()=> { pendingVehicle=null; $('#arrivalModal').classList.remove('show'); });
+$('#arr_ok').addEventListener('click', ()=>{
+  if(!pendingVehicle) return;
+  const date = $('#arr_date').value, time = $('#arr_time').value;
+  const ts = new Date(`${date}T${time}:00`);
+  const row = {
+    id: nextId++,
+    type:'vehicle',
+    bezeichnung: pendingVehicle.funk,
+    art: pendingVehicle.typText || '',
+    typeCode: pendingVehicle.typeCode,
+    sonder: pendingVehicle.sonder,
+    lieg: pendingVehicle.lieg, sitz: pendingVehicle.sitz,
+    q: pendingVehicle.q, strengthParts: pendingVehicle.strength.parts,
+    arrival: ts, edited:{},
+    timerBase: ts.getTime(),
+    selected:false, released:false
+  };
+  list.push(row);
+  pendingVehicle=null;
+  $('#arrivalModal').classList.remove('show');
+  clearVehicleInputs();
+  render();
+});
+function clearVehicleInputs(){
+  ['f_funk','f_typ','f_sonder','heros_preview','heros_kreis'].forEach(id=> { const el = $('#'+id); if(el) el.value=''; });
+  ['f_liegend','f_sitzend','q_vf','q_zf','q_arzt','q_gf','q_nfs','q_rs','q_rh','q_san','q_h','q_hund'].forEach(id=> $('#'+id).value=0);
+  $('#strengthPreview').innerHTML = fmtStrength(readQualiInputs()).str;
+  const sel = $('#f_type_select'); if(sel) sel.value='';
+  CURRENT_ORG = '';
+  $('#heros_controls').style.display='none';
+  $('#heros_kreis_div').style.display='none';
+}
+
+/* Tabelle rendern */
+function render(){
+  const tbody = $('#tbody'); tbody.innerHTML='';
+  const rows = list.filter(x=>!x.released);
+  rows.forEach(item=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input type="checkbox" data-id="${item.id}" ${item.selected?'checked':''}></td>
+      <td>${escapeHtml(item.bezeichnung)}</td>
+      <td><span class="badge">${escapeHtml(item.type==='group'?item.modul:item.art)}</span></td>
+      <td class="strength">${formatStrengthInline(item.strengthParts)}</td>
+      <td>${escapeHtml(item.sonder||'—')}</td>
+      <td>${fmtDateTime(item.arrival)}</td>
+      <td><span data-timer="${item.id}" class="badge green">—:—:—</span></td>
+      <td>
+        <button class="btn ghost" data-act="edit" data-id="${item.id}" title="Bearbeiten">✏️</button>
+        <button class="btn warn" data-act="release" data-id="${item.id}" title="Entlassen & Auftrag">🚪</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+  $('#gesamtCount').textContent = `${rows.length} Einträge`;
+  // select handlers
+  tbody.querySelectorAll('input[type=checkbox]').forEach(cb=>{
+    cb.addEventListener('change', ()=> {
+      const id = +cb.dataset.id; const r = list.find(x=>x.id===id); if(r){r.selected=cb.checked;}
+    });
+  });
+  // action handlers
+  tbody.querySelectorAll('button[data-act]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = +btn.dataset.id; const act = btn.dataset.act;
+      const item = list.find(x=>x.id===id);
+      if(!item) return;
+      if(act==='edit') openEdit(item);
+      if(act==='release') openRelease(item);
+    });
+  });
+  updateTimers();
+  updateStats();
+}
+function formatStrengthInline(p){
+  return `${p.a1}/${p.a2}/${p.a3}/<b><u>${p.a4} (${p.hund||0})</u></b>`;
+}
+function fmtDateTime(d){
+  const pad = n=> String(n).padStart(2,'0');
+  return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g,m=>({ "&":"&amp;","<":"&lt;","&gt;":"&gt;","\"":"&quot;","'":"&#039;" }[m])); }
+
+/* Timers */
+let timerInterval = setInterval(updateTimers, 1000);
+function updateTimers(){
+  const now = Date.now();
+  list.filter(x=>!x.released).forEach(item=>{
+    const span = document.querySelector(`[data-timer="${item.id}"]`);
+    if(!span) return;
+    span.textContent = humanDuration(now - item.timerBase);
+  });
+}
+
+/* Gruppieren */
+$('#btnGroup').addEventListener('click', ()=>{
+  const sel = list.filter(x=>x.selected && !x.released);
+  if(sel.length===0){ alert('Bitte mindestens ein Fahrzeug auswählen.'); return; }
+  $('#groupModal').classList.add('show');
+});
+$('#g_cancel').addEventListener('click', ()=> $('#groupModal').classList.remove('show'));
+$('#g_ok').addEventListener('click', ()=>{
+  const sel = list.filter(x=>x.selected && !x.released);
+  if(sel.length===0){ $('#groupModal').classList.remove('show'); return; }
+  const gsel = $('#g_select').value;
+  const base = (gsel==='__free__' ? ($('#g_free').value.trim()||'Einheit') : gsel);
+  const kreis = ($('#g_kreis').value.trim()||'');
+  const name  = ($('#g_name').value.trim()||'1');
+  const modul = `${base}${kreis?` ${kreis}`:''} ${name}`.trim();
+
+  // Gruppen-Werte aggregieren
+  const strength = sel.reduce((acc, r)=>({ a1:acc.a1+r.strengthParts.a1, a2:acc.a2+r.strengthParts.a2, a3:acc.a3+r.strengthParts.a3, a4:acc.a4+r.strengthParts.a4, hund:acc.hund+(r.strengthParts.hund||0)}), {a1:0,a2:0,a3:0,a4:0,hund:0});
+  const sonder = Array.from(new Set(sel.map(r=>r.sonder).filter(Boolean))).join(', ');
+  const arrival = new Date(Math.min(...sel.map(r=>r.arrival.getTime()))); // längste Aufenthaltsdauer
+
+  // Gruppe als neuer Eintrag
+  const group = { id: nextId++, type:'group', bezeichnung: modul, modul, art:'Gruppe',
+    sonder, arrival, timerBase: arrival.getTime(), strengthParts: strength, selected:false, released:false, members: sel.map(r=>r.id), edited:{} };
+  // Mitglieder "ausblenden"
+  sel.forEach(r=> r.released = true);
+  list.push(group);
+  $('#groupModal').classList.remove('show');
+  // reset Auswahl
+  list.forEach(r=> r.selected=false);
+  $('#checkAll').checked=false;
+  render();
+});
+
+/* Gruppierung lösen */
+$('#btnUngroup').addEventListener('click', ()=>{
+  const selGroups = list.filter(x=>x.selected && x.type==='group' && !x.released);
+  if(selGroups.length===0){ alert('Bitte mindestens eine Gruppe markieren.'); return; }
+  selGroups.forEach(g=>{
+    // Mitglieder wieder sichtbar machen
+    list.forEach(r=> { if(g.members?.includes(r.id)) r.released=false; });
+    // Gruppe entfernen
+    g.released = true;
+  });
+  list.forEach(r=> r.selected=false);
+  $('#checkAll').checked=false;
+  render();
+});
+
+/* Select All */
+$('#checkAll').addEventListener('change', (e)=>{
+  list.filter(x=>!x.released).forEach(r=> r.selected = e.target.checked);
+  render();
+});
+
+/* Sidebar-Statistik mit gewuenschter Priorisierung: 80–89 zuerst, dann 10–99, dann restlich alphabetisch */
+function updateStats(){
+  if(DEVICE_MODE==='smartphone') return;
+  const box = $('#statlist'); box.innerHTML='';
+  const rows = list.filter(x=>!x.released);
+  const counter = {};
+  let totalStrength = 0;
+  rows.forEach(r=>{
+    const key = (r.type==='group' ? r.modul.split(' ')[0] : r.art);
+    counter[key] = (counter[key]||0)+1;
+    totalStrength += (r.strengthParts?.a4 || 0);
+  });
+
+  const entries = Object.entries(counter).map(([k,v])=>{
+    const code = NAME_TO_CODE.get(k) || null;
+    return { key:k, count:v, code: code };
+  });
+
+  entries.sort((a,b)=>{
+    const aNum = (a.code && /^\d{2}$/.test(a.code)) ? parseInt(a.code,10) : null;
+    const bNum = (b.code && /^\d{2}$/.test(b.code)) ? parseInt(b.code,10) : null;
+
+    const aIn80 = aNum!==null && aNum>=80 && aNum<=89;
+    const bIn80 = bNum!==null && bNum>=80 && bNum<=89;
+    if(aIn80 && bIn80) return aNum - bNum;
+    if(aIn80 !== bIn80) return aIn80 ? -1 : 1;
+
+    const aNumRange = aNum!==null && aNum>=10 && aNum<=99;
+    const bNumRange = bNum!==null && bNum>=10 && bNum<=99;
+    if(aNumRange && bNumRange) return aNum - bNum;
+    if(aNumRange !== bNumRange) return aNumRange ? -1 : 1;
+
+    return a.key.localeCompare(b.key, 'de', {numeric:true});
+  });
+
+  if(entries.length===0){ box.innerHTML = `<div class="subtle">Noch keine Einträge.</div>`; 
+    const sf = $('#sidebarFooter'); if(sf) sf.textContent = `Gesamtstärke: ${totalStrength}`; 
+    return; 
+  }
+  entries.forEach(e=>{
+    const div = document.createElement('div');
+    div.className='item';
+    div.innerHTML = `<span class="key">${escapeHtml(e.key)}</span><span class="val">${e.count}</span>`;
+    box.appendChild(div);
+  });
+
+  const sf = $('#sidebarFooter'); if(sf) sf.textContent = `Gesamtstärke: ${totalStrength}`;
+}
+
+/* Typenzählung-Button: zeigt NUR Qualifikationen (VF,ZF,Arzt,GF,NFS,RS,RH,SAN,Helfer,Hund) und ist übersichtlicher */
+$('#btnTypeStats').addEventListener('click', ()=>{
+  const visibles = list.filter(x=>!x.released);
+
+  const totals = { vf:0, zf:0, arzt:0, gf:0, nfs:0, rs:0, rh:0, san:0, h:0, hund:0 };
+  const seen = new Set();
+  function addQualsFromItem(item){
+    if(seen.has(item.id)) return; seen.add(item.id);
+    if(item.type==='vehicle'){
+      const q = item.q||{};
+      totals.vf += q.vf||0; totals.zf += q.zf||0; totals.arzt += q.arzt||0;
+      totals.gf += q.gf||0; totals.nfs += q.nfs||0; totals.rs += q.rs||0;
+      totals.rh += q.rh||0; totals.san += q.san||0; totals.h += q.h||0; totals.hund += q.hund||0;
+    } else if(item.type==='group'){
+      (item.members||[]).forEach(id=>{
+        const m = list.find(x=>x.id===id);
+        if(m) addQualsFromItem(m);
+      });
+    }
+  }
+  visibles.forEach(addQualsFromItem);
+
+  const content = $('#typesContent');
+  const grid = `
+    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; align-items:start;">
+      <div class="card"><div style="font-weight:700">VF</div><div style="font-size:1.4rem; margin-top:6px">${totals.vf}</div></div>
+      <div class="card"><div style="font-weight:700">ZF</div><div style="font-size:1.4rem; margin-top:6px">${totals.zf}</div></div>
+      <div class="card"><div style="font-weight:700">Arzt</div><div style="font-size:1.4rem; margin-top:6px">${totals.arzt}</div></div>
+
+      <div class="card"><div style="font-weight:700">GF</div><div style="font-size:1.4rem; margin-top:6px">${totals.gf}</div></div>
+      <div class="card"><div style="font-weight:700">NFS</div><div style="font-size:1.4rem; margin-top:6px">${totals.nfs}</div></div>
+      <div class="card"><div style="font-weight:700">RS</div><div style="font-size:1.4rem; margin-top:6px">${totals.rs}</div></div>
+
+      <div class="card"><div style="font-weight:700">RH</div><div style="font-size:1.4rem; margin-top:6px">${totals.rh}</div></div>
+      <div class="card"><div style="font-weight:700">SAN</div><div style="font-size:1.4rem; margin-top:6px">${totals.san}</div></div>
+      <div class="card"><div style="font-weight:700">Helfer</div><div style="font-size:1.4rem; margin-top:6px">${totals.h}</div></div>
+
+      <div class="card" style=""><div style="font-weight:700">Hunde</div><div style="font-size:1.4rem; margin-top:6px">${totals.hund||0}</div></div>
+    </div>
+  `;
+  content.innerHTML = grid;
+  // Compute Gesamtstärke string a1/a2/a3/a4 (hund)
+  const a1 = (totals.vf|0) + (totals.zf|0) + (totals.arzt|0);
+  const a2 = (totals.gf|0);
+  const a3 = (totals.nfs|0) + (totals.rs|0) + (totals.rh|0) + (totals.san|0) + (totals.h|0);
+  const a4 = a1 + a2 + a3;
+  const hund = (totals.hund|0);
+  const brief = `${a1}/${a2}/${a3}/${a4} (${hund})`;
+  const briefEl = document.getElementById('typesTotalBrief');
+  if(briefEl) briefEl.textContent = brief;
+
+
+  const totalStrengthForModal = visibles.reduce((s,r)=> s + (r.strengthParts?.a4||0), 0);
+  const typesTotalEl = $('#typesTotalStrength'); if(typesTotalEl) typesTotalEl.textContent = `Gesamtstärke: ${totalStrengthForModal}`;
+
+  if($('#qualiTotals')) $('#qualiTotals').innerHTML = `
+    <div class="statlist item"><span>Ärzte</span><span>${totals.arzt}</span></div>
+    <div class="statlist item"><span>NFS</span><span>${totals.nfs}</span></div>
+    <div class="statlist item"><span>RS</span><span>${totals.rs}</span></div>
+    <div class="statlist item"><span>GF</span><span>${totals.gf}</span></div>
+    <div class="statlist item"><span>ZF</span><span>${totals.zf}</span></div>
+    <div class="statlist item"><span>VF</span><span>${totals.vf}</span></div>
+    <div class="statlist item"><span>RH</span><span>${totals.rh}</span></div>
+    <div class="statlist item"><span>SAN</span><span>${totals.san}</span></div>
+    <div class="statlist item"><span>Helfer</span><span>${totals.h}</span></div>
+    <div class="statlist item"><span>Hund</span><span>${totals.hund||0}</span></div>
+  `;
+
+  $('#typesModal').classList.add('show');
+});
+$('#typesClose').addEventListener('click', ()=> $('#typesModal').classList.remove('show'));
+
+/* Bearbeiten (vollständige Felder) */
+let editTarget = null;
+
+function populateTypeSelectForOrgEdit(org){
+  const sel = document.getElementById('e_type_select');
+  if(!sel) return;
+  sel.innerHTML = '<option value="">(nicht gesetzt)</option>';
+  if(!org) return;
+  let entries = [];
+  if(org === 'FL' || org === 'KAT'){
+    entries = Array.from(FIRE_TYPE_MAP.entries()).map(([code,label])=> ({code,label}));
+  } else {
+    entries = Array.from(TYPE_MAP.entries()).map(([code,label])=> ({code,label}));
+  }
+  entries.sort((a,b)=>{
+    const an = /^\d+$/.test(a.code) ? parseInt(a.code,10) : 0;
+    const bn = /^\d+$/.test(b.code) ? parseInt(b.code,10) : 0;
+    return an - bn;
+  });
+  for(const e of entries){
+    const opt = document.createElement('option');
+    opt.value = e.code;
+    opt.textContent = `${e.label} (${e.code})`;
+    sel.appendChild(opt);
+  }
+}
+
+function readEditQualiInputs(){
+  const gv = id => parseInt((document.getElementById(id)?.value)||'0',10)||0;
+  return { vf:gv('eq_vf'), zf:gv('eq_zf'), arzt:gv('eq_arzt'), gf:gv('eq_gf'),
+           nfs:gv('eq_nfs'), rs:gv('eq_rs'), rh:gv('eq_rh'), san:gv('eq_san'), h:gv('eq_h'), hund:gv('eq_hund') };
+}
+
+function openEdit(item){
+  editTarget = item;
+  // Grundfelder
+  document.getElementById('e_funk').value = item.bezeichnung || '';
+  document.getElementById('e_liegend').value = String(item.lieg||0);
+  document.getElementById('e_sitzend').value = String(item.sitz||0);
+  document.getElementById('e_sonder').value = item.sonder || '';
+  // Führer/Mobil
+  document.getElementById('e_fuehrer').value = item.edited?.fuehrer || '';
+  document.getElementById('e_mobil').value = item.edited?.mobil || '';
+
+  // Orga erkennen & Typ-Select füllen
+  const funkUpper = (item.bezeichnung||'').toUpperCase();
+  const org = detectOrgFromFunk(funkUpper);
+  populateTypeSelectForOrgEdit(org);
+
+  // TypeCode/Typtext setzen
+  const sel = document.getElementById('e_type_select');
+  if(item.typeCode && sel){
+    sel.value = String(item.typeCode);
+  }
+  const label = (function(){
+    const code = item.typeCode;
+    if(code && FIRE_TYPE_MAP.has(String(code))) return FIRE_TYPE_MAP.get(String(code));
+    if(code && TYPE_MAP.has(String(code))) return TYPE_MAP.get(String(code));
+    return item.art || '';
+  })();
+  document.getElementById('e_typ').value = label;
+
+  // Qualifikationen
+  const q = Object.assign({vf:0,zf:0,arzt:0,gf:0,nfs:0,rs:0,rh:0,san:0,h:0,hund:0}, item.q||{});
+  const setv = (id,val)=>{ const el=document.getElementById(id); if(el) el.value = String(val||0); };
+  setv('eq_vf', q.vf); setv('eq_zf', q.zf); setv('eq_arzt', q.arzt); setv('eq_gf', q.gf);
+  setv('eq_nfs', q.nfs); setv('eq_rs', q.rs); setv('eq_rh', q.rh); setv('eq_san', q.san); setv('eq_h', q.h); setv('eq_hund', q.hund);
+  document.getElementById('e_strengthPreview').innerHTML = fmtStrength(q).str;
+
+  document.getElementById('editModal').classList.add('show');
+}
+
+document.getElementById('e_cancel').addEventListener('click', ()=> { editTarget=null; document.getElementById('editModal').classList.remove('show'); });
+
+// Live-Update Typ aus e_funk + Orga erkennen + Code ziehen
+document.getElementById('e_funk').addEventListener('input', (e)=> {
+  const raw = e.target.value || '';
+  const val = raw.toUpperCase();
+  e.target.value = val;
+  const org = detectOrgFromFunk(val);
+  populateTypeSelectForOrgEdit(org);
+
+  const code = extractTypeCode(val);
+  if(code){
+    let label = '';
+    if(TYPE_MAP.has(code)) label = TYPE_MAP.get(code);
+    if(FIRE_TYPE_MAP.has(code)) label = FIRE_TYPE_MAP.get(code) || label;
+    document.getElementById('e_typ').value = label || `Unbekannt (${code})`;
+    const sel = document.getElementById('e_type_select');
+    if(sel){
+      const opt = Array.from(sel.options).find(o=>o.value === code);
+      if(opt) sel.value = code;
+    }
+  } else {
+    document.getElementById('e_typ').value = detectTypeFromFunkruf(val) || '';
+  }
+});
+
+// When a type is selected from the select, set e_typ
+document.getElementById('e_type_select').addEventListener('change', (e)=>{
+  const code = e.target.value;
+  if(!code){ document.getElementById('e_typ').value = ''; return; }
+  if(FIRE_TYPE_MAP.has(code)) document.getElementById('e_typ').value = FIRE_TYPE_MAP.get(code);
+  else if(TYPE_MAP.has(code)) document.getElementById('e_typ').value = TYPE_MAP.get(code);
+  else document.getElementById('e_typ').value = `Unbekannt (${code})`;
+});
+
+// Live-Stärke in Edit
+['eq_vf','eq_zf','eq_arzt','eq_gf','eq_nfs','eq_rs','eq_rh','eq_san','eq_h','eq_hund'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('input', ()=>{
+    const q = readEditQualiInputs();
+    document.getElementById('e_strengthPreview').innerHTML = fmtStrength(q).str;
+  });
+});
+
+document.getElementById('e_ok').addEventListener('click', ()=>{
+  if(!editTarget) return;
+  // Read values
+  const funk = (document.getElementById('e_funk').value || '').trim();
+  const lieg = parseInt((document.getElementById('e_liegend').value)||'0',10)||0;
+  const sitz = parseInt((document.getElementById('e_sitzend').value)||'0',10)||0;
+  const sonder = (document.getElementById('e_sonder').value || '').trim();
+  const q = readEditQualiInputs();
+  const strength = fmtStrength(q);
+
+  // Type code priority: extract from Funk; fallback to selected; else keep old
+  let typeCode = extractTypeCode(funk) || (document.getElementById('e_type_select').value || null) || editTarget.typeCode || null;
+  // Type label from e_typ (already kept in sync)
+  const typText = (document.getElementById('e_typ').value || '').trim();
+
+  // Führer / Mobil
+  const fuehrer = (document.getElementById('e_fuehrer').value || '').trim();
+  const mobil = (document.getElementById('e_mobil').value || '').trim();
+
+  // Apply to target
+  editTarget.bezeichnung = funk || editTarget.bezeichnung;
+  editTarget.lieg = lieg; editTarget.sitz = sitz;
+  editTarget.sonder = sonder;
+  editTarget.q = q; editTarget.strengthParts = strength.parts;
+  editTarget.typeCode = typeCode;
+  editTarget.art = typText || editTarget.art;
+  if(!editTarget.edited) editTarget.edited = {};
+  editTarget.edited.fuehrer = fuehrer;
+  editTarget.edited.mobil = mobil;
+
+  editTarget=null;
+  document.getElementById('editModal').classList.remove('show');
+  render();
+});
+/* Entlassen/* Entlassen & Einsatzauftrag PDF */
+let releaseTarget = null;
+function openRelease(item){
+  releaseTarget = item;
+  const {date,time} = nowLocalParts();
+  $('#r_date').value = date; $('#r_time').value = time;
+  $('#r_auftrag').value=''; $('#r_ort').value=''; $('#r_anps').value=''; $('#r_grp').value=''; $('#r_bem').value='';
+  $('#releaseModal').classList.add('show');
+}
+$('#r_cancel').addEventListener('click', ()=> { releaseTarget=null; $('#releaseModal').classList.remove('show'); });
+$('#r_ok').addEventListener('click', ()=>{
+  if(!releaseTarget) return;
+  const data = {
+    auftrag: $('#r_auftrag').value.trim(),
+    ort: $('#r_ort').value.trim(),
+    anps: $('#r_anps').value.trim(),
+    grp: $('#r_grp').value.trim(),
+    bem: $('#r_bem').value.trim(),
+    date: $('#r_date').value, time: $('#r_time').value
+  };
+  makeEinsatzauftragPDF(releaseTarget, data);
+  releaseTarget.released = true;
+  releaseTarget = null;
+  $('#releaseModal').classList.remove('show');
+  render();
+});
+
+/* Lagemeldung – 15-Minuten-Timer (UI erweitert) */
+let nextLageDeadline = Date.now() + 15*60*1000;
+let lageAlertShown = false;
+let lageAudioCtx=null, lageOsc=null, lageGain=null;
+
+function startLageAlarm(){
+  if(lageOsc) return;
+  try{
+    lageAudioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    lageOsc = lageAudioCtx.createOscillator();
+    lageGain = lageAudioCtx.createGain();
+    // Slightly attention-grabbing tone
+    lageOsc.type = 'sine';
+    lageOsc.frequency.value = 880;
+    lageGain.gain.setValueAtTime(0.15, lageAudioCtx.currentTime);
+    lageOsc.connect(lageGain); lageGain.connect(lageAudioCtx.destination);
+    lageOsc.start();
+  }catch(e){}
+}
+function stopLageAlarm(){
+  try{
+    if(lageOsc){ try{lageOsc.stop();}catch(e){} try{lageOsc.disconnect();}catch(e){} lageOsc=null; }
+    if(lageGain){ try{lageGain.disconnect();}catch(e){} lageGain=null; }
+    if(lageAudioCtx && lageAudioCtx.state!=='closed'){ try{lageAudioCtx.close();}catch(e){} }
+    lageAudioCtx=null;
+  }catch(e){}
+}
+setInterval(()=>{
+  const now = Date.now();
+  const remain = nextLageDeadline - now;
+  const warn = remain <= 2*60*1000;
+  $('#lageTimerLabel').textContent = `Lagemeldung in: ${humanDuration(Math.max(0,remain))}`;
+  $('#lageWarn').style.display = warn ? 'inline-flex' : 'none';
+  $('#lageTimerLabel').classList.toggle('warn', warn);
+  if(warn && !lageAlertShown){
+    const m = document.getElementById('lageAlertModal');
+    if(m){ m.classList.add('show'); m.style.display='flex'; }
+    startLageAlarm();
+    lageAlertShown = true;
+  }
+  if(warn){ $('#lageWarn').classList.add('blink'); try{ $('#beep').play().catch(()=>{});}catch(e){} } else { $('#lageWarn').classList.remove('blink'); }
+  if(remain<=0){
+    lageAlertShown = false;
+    stopLageAlarm();
+    const m = document.getElementById('lageAlertModal'); if(m){ m.classList.remove('show'); m.style.display='none'; }
+    createLagemeldungPDF();
+    nextLageDeadline = now + 15*60*1000;
+    $('#lageTimerLabel').classList.remove('warn');
+    $('#lageWarn').style.display = 'none';
+  }
+}, 1000);
+$('#btnPrintlage').addEventListener('click', ()=> createLagemeldungPDF());
+
+
+/* ===== Offline PDF Fallback via Print ===== */
+function buildPrintHtml(kind){
+  const safe = x => (x==null || x===undefined) ? '' : String(x);
+  const dt = (new Date()).toLocaleString();
+  let html = '';
+  const head = `
+    <div class="print-header">
+      <div>
+        <div class="print-title">${kind==='lage'?'Lagemeldung Bereitstellungsraum':'Abschlussprotokoll Bereitstellungsraum'}</div>
+        <div>${safe(BRIEF.name) || 'Bereitstellungsraum'}</div>
+        <div style="font-size:9pt">${[BRIEF.ortlichkeit, BRIEF.strasse, BRIEF.ort].filter(Boolean).join(' · ')}</div>
+      </div>
+      <div class="print-meta">${dt}</div>
+    </div>
+  `;
+
+  if(kind==='lage'){
+    const rows = list.filter(x=>!x.released).map(r=>[
+      r.bezeichnung,
+      (r.type==='group' ? r.modul.split(' ')[0] : r.art),
+      `${r.strengthParts.a1}/${r.strengthParts.a2}/${r.strengthParts.a3}/${r.strengthParts.a4}${r.strengthParts.hund?(' ('+r.strengthParts.hund+')'):''}`,
+      r.sonder||'—',
+      fmtDateTime(r.arrival)
+    ]);
+    const table = ['<table class="print-table"><thead><tr>',
+                   '<th>Bezeichnung</th><th>Typ/Modul</th><th>Stärke</th><th>Sonderbeladung</th><th>Eintreffzeit</th>',
+                   '</tr></thead><tbody>',
+                   rows.map(c=>`<tr>${c.map(v=>`<td>${safe(v)}</td>`).join('')}</tr>`).join(''),
+                   '</tbody></table>'].join('');
+
+    // Summen
+    const counter = {};
+    list.filter(x=>!x.released).forEach(r=>{
+      const key = (r.type==='group' ? r.modul.split(' ')[0] : r.art);
+      counter[key] = (counter[key]||0)+1;
+    });
+    const sums = Object.entries(counter).sort((a,b)=>a[0].localeCompare(b[0]));
+    const sumTable = ['<table class="print-table" style="margin-top:8mm"><thead><tr><th>Typ/Modul</th><th>Anzahl</th></tr></thead><tbody>',
+                      sums.map(([k,v])=>`<tr><td>${safe(k)}</td><td>${v}</td></tr>`).join(''),
+                      '</tbody></table>'].join('');
+
+    html = `<div class="print-sheet">${head}${table}${sumTable}<div class="print-footer"><span>Erstellt offline</span><span>Signatur: ____________________</span></div></div>`;
+
+  } else {
+    const all = list.slice();
+    const vehicleCount = all.filter(e=>e.type==='vehicle').length;
+    const moduleCount  = all.filter(e=>e.type==='group').length;
+    const totalStrength = all.reduce((s,r)=> s + (r.strengthParts?.a4||0), 0);
+
+    let parts = [];
+    parts.push(`<div><strong>Anzahl Fahrzeuge:</strong> ${vehicleCount}</div>`);
+    parts.push(`<div><strong>Anzahl Module (Gruppen):</strong> ${moduleCount}</div>`);
+    parts.push(`<div><strong>Gesamtstärke (Summe Personen):</strong> ${totalStrength}</div>`);
+
+    const byType = {};
+    all.forEach(r=>{
+      const key = (r.type==='group' ? r.modul.split(' ')[0] : r.art);
+      byType[key]=(byType[key]||0)+1;
+    });
+    const sums = Object.entries(byType).sort((a,b)=>a[0].localeCompare(b[0]));
+    const sumTable = ['<table class="print-table" style="margin-top:4mm"><thead><tr><th>Typ/Modul</th><th>Anzahl</th></tr></thead><tbody>',
+                      sums.map(([k,v])=>`<tr><td>${safe(k)}</td><td>${v}</td></tr>`).join(''),
+                      '</tbody></table>'].join('');
+
+    // Fahrzeuge/Module Liste kompakt
+    const rows = all.map(r=>[
+      r.bezeichnung,
+      (r.type==='group' ? r.modul : r.art),
+      r.sonder || '—',
+      r.released ? ('Entlassen ' + fmtDateTime(r.releasedTime)) : 'Im B-Raum'
+    ]);
+    const listTable = ['<table class="print-table" style="margin-top:8mm"><thead><tr>',
+                       '<th>Bezeichnung</th><th>Typ/Modul</th><th>Sonderbeladung & Ausbildung</th><th>Status</th>',
+                       '</tr></thead><tbody>',
+                       rows.map(c=>`<tr>${c.map(v=>`<td>${safe(v)}</td>`).join('')}</tr>`).join(''),
+                       '</tbody></table>'].join('');
+
+    html = `<div class="print-sheet">${head}${parts.join('')}${sumTable}${listTable}<div class="print-footer"><span>Erstellt offline</span><span>Abschluss: ____________________</span></div></div>`;
+  }
+  return html;
+}
+
+function renderPrint(kind, auto=false){
+  const area = document.getElementById('printArea');
+  area.innerHTML = buildPrintHtml(kind);
+  if(auto){
+    // Nur Hinweisbanner, kein automatischer Druck (Popups werden oft blockiert)
+    if(!document.querySelector('.print-badge')){
+      const note = document.createElement('div');
+      note.className = 'print-badge';
+      note.textContent = (kind==='lage'?'Lagemeldung':'Abschlussprotokoll') + ' vorbereitet – Menü "Drucken" zum PDF-Speichern.';
+      document.body.appendChild(note);
+      setTimeout(()=> note.remove(), 6000);
+    }
+  } else {
+    window.print();
+  }
+}
+
+/* ===================== PDF Erzeugung ===================== */
+function pdfHeader(doc){
+  const lineY = 18;
+  doc.setFontSize(12);
+  doc.text(BRIEF.name || 'Bereitstellungsraum', 14, 12);
+  doc.setFontSize(9);
+  const sub = [BRIEF.ortlichkeit, BRIEF.strasse, BRIEF.ort].filter(Boolean).join(' · ');
+  doc.text(sub || '', 14, 17);
+  const right = [
+    BRIEF.funk?`Funk: ${BRIEF.funk}`:'',
+    BRIEF.grp?`Gruppe: ${BRIEF.grp}`:'',
+    BRIEF.leiter?`Leitung: ${BRIEF.leiter}`:'',
+    BRIEF.mobil?`Mobil: ${BRIEF.mobil}`:''
+  ].filter(Boolean).join('  |  ');
+  doc.text(right, 200-14, 12, {align:'right'});
+  doc.line(14,lineY,200-14,lineY);
+}
+
+function createLagemeldungPDF(){
+  if(!(window.jspdf && window.jspdf.jsPDF)){ renderPrint("lage", this && this.auto===true); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  pdfHeader(doc);
+  doc.setFontSize(14); doc.text('Lagemeldung Bereitstellungsraum', 14, 26);
+  doc.setFontSize(10); doc.text(new Date().toLocaleString(), 200-14, 26, {align:'right'});
+
+  // Tabelle: aktuelle Fahrzeuge/Gruppen
+  const rows = list.filter(x=>!x.released).map(r=>[
+    r.bezeichnung,
+    (r.type==='group'? r.modul.split(' ')[0] : r.art),
+    `${r.strengthParts.a1}/${r.strengthParts.a2}/${r.strengthParts.a3}/${r.strengthParts.a4} (${r.strengthParts.hund||0})`,
+    r.sonder||'—',
+    fmtDateTime(r.arrival),
+  ]);
+
+  doc.autoTable({
+    startY: 32,
+    head:[['Bezeichnung','Typ/Modul','Stärke','Sonderbeladung','Eintreffzeit']],
+    body:rows,
+    styles:{ fontSize:9, cellPadding:2 },
+    headStyles:{ fillColor:[34,197,94] }
+  });
+
+  // Typen/Module Summen (alphabetisch – wie Sidebar)
+  const counter = {};
+  list.filter(x=>!x.released).forEach(r=>{
+    const key = (r.type==='group' ? r.modul.split(' ')[0] : r.art);
+    counter[key]=(counter[key]||0)+1;
+  });
+  const sums = Object.entries(counter).sort((a,b)=>a[0].localeCompare(b[0]));
+  const y = doc.lastAutoTable.finalY + 6;
+  doc.setFontSize(12); doc.text('Summen', 14, y);
+  if(sums.length){
+    doc.autoTable({
+      startY: y+2,
+      head:[['Typ/Modul','Anzahl']],
+      body: sums.map(([k,v])=>[k,String(v)]),
+      styles:{ fontSize:9, cellPadding:2 },
+      headStyles:{ fillColor:[96,165,250] }
+    });
+  } else {
+    doc.setFontSize(10); doc.text('Keine Einträge', 14, y+6);
+  }
+
+  doc.save(`Lagemeldung_${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.pdf`);
+}
+
+function makeEinsatzauftragPDF(item, data){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  pdfHeader(doc);
+  doc.setFontSize(14); doc.text('Einsatzauftrag', 14, 26);
+  doc.setFontSize(10); doc.text(new Date().toLocaleString(), 200-14, 26, {align:'right'});
+
+  const y0 = 34;
+  doc.setFontSize(12);
+  doc.text('Einheit/Fahrzeug:', 14, y0); doc.setFontSize(12); doc.text(item.bezeichnung, 60, y0);
+  doc.setFontSize(10);
+  doc.text('Art/Modul:', 14, y0+7); doc.text(item.type==='group'?item.modul.split(' ')[0]:item.art, 60, y0+7);
+  doc.text('Stärke:', 14, y0+14);
+  doc.text(`${item.strengthParts.a1}/${item.strengthParts.a2}/${item.strengthParts.a3}/${item.strengthParts.a4} (${item.strengthParts.hund||0})`, 60, y0+14);
+  doc.text('Fahrzeugführer:', 14, y0+21); doc.text(item.edited.fuehrer||'—', 60, y0+21);
+  doc.text('Mobil:', 120, y0+21); doc.text(item.edited.mobil||'—', 140, y0+21);
+
+  let y = y0+31;
+  doc.setFontSize(12); doc.text('Auftrag & Einsatzdaten', 14, y);
+  doc.setFontSize(10);
+  y+=6;
+  doc.text('Auftrag:', 14, y); doc.text(data.auftrag||'—', 60, y);
+  y+=6; doc.text('Einsatzort:', 14, y); doc.text(data.ort||'—', 60, y);
+  y+=6; doc.text('Ansprechpartner:', 14, y); doc.text(data.anps||'—', 60, y);
+  y+=6; doc.text('Funkgruppe:', 14, y); doc.text(data.grp||'—', 60, y);
+  y+=6; doc.text('Zeitpunkt:', 14, y); doc.text(`${data.date||''} ${data.time||''}`, 60, y);
+  y+=8; doc.text('Bemerkungen:', 14, y);
+  doc.setDrawColor(200); doc.rect(14, y+2, 182, 40); // Bemerkungen-Box
+  doc.text((data.bem||''), 16, y+8, {maxWidth:178});
+
+  doc.save(`Einsatzauftrag_${sanitizeFile(item.bezeichnung)}.pdf`);
+}
+function sanitizeFile(s){ return (s||'').replace(/[^\w\-]+/g,'_').slice(0,60); }
+
+/* ============== Abschlussprotokoll speichern vor Beenden ============== */
+window.addEventListener('beforeunload', ()=>{
+  try{
+    ls.setItem('br-final-report', JSON.stringify({
+      savedAt: new Date().toISOString(),
+      brief: BRIEF,
+      entries: list.slice()
+    }));
+  }catch(e){}
+});
+
+/* ============== Neue Funktion: Abschlussprotokoll PDF (Bereitstellungsraum auflösen) ============== */
+$('#btnDissolve').addEventListener('click', ()=> {
+  if(!confirm('Bereitstellungsraum auflösen und Abschlussprotokoll (PDF) erstellen?')) return;
+  createAbschlussprotokollPDF(true);
+});
+
+function createAbschlussprotokollPDF(shouldClearAfter = false){
+  if(!(window.jspdf && window.jspdf.jsPDF)){ renderPrint("abschluss", this && this.auto===true); if(shouldClearAfter){ list=[]; renderList(); } return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({unit:'mm', format:'a4'});
+  pdfHeader(doc);
+  doc.setFontSize(14);
+  doc.text('Abschlussprotokoll Bereitstellungsraum', 14, 26);
+  doc.setFontSize(10);
+  doc.text(new Date().toLocaleString(), 200-14, 26, {align:'right'});
+
+  const all = list.slice(); // includes released or not — user requested include entlassene
+
+  const vehicleCount = all.filter(e=>e.type==='vehicle').length;
+  const moduleCount  = all.filter(e=>e.type==='group').length;
+  const totalStrength = all.reduce((s,r)=> s + (r.strengthParts?.a4||0), 0);
+
+  let cursorY = 34;
+  doc.setFontSize(11);
+  doc.text(`Anzahl Fahrzeuge: ${vehicleCount}`, 14, cursorY); cursorY += 6;
+  doc.text(`Anzahl Module (Gruppen): ${moduleCount}`, 14, cursorY); cursorY += 6;
+  doc.text(`Gesamtstärke (Summe Personen): ${totalStrength}`, 14, cursorY); cursorY += 8;
+
+  const groups = all.filter(e=>e.type==='group');
+  const vehicles = all.filter(e=>e.type==='vehicle');
+
+  for(const g of groups){
+    doc.setFontSize(12); doc.setTextColor(0,0,0);
+    doc.text(`${g.modul}`, 14, cursorY); cursorY += 6;
+
+    const rows = (g.members||[]).map(mid=>{
+      const member = all.find(x=>x.id===mid);
+      if(!member) return ['(Mitglied nicht gefunden)', '—','—'];
+      const strength = member.strengthParts ? `${member.strengthParts.a1}/${member.strengthParts.a2}/${member.strengthParts.a3}/${member.strengthParts.a4} (${member.strengthParts.hund||0})` : '—';
+      return [member.bezeichnung, strength, fmtDateTime(member.arrival)];
+    });
+
+    if(rows.length){
+      doc.autoTable({
+        startY: cursorY,
+        head:[['Fahrzeug','Stärke','Eintreffzeit']],
+        body: rows,
+        styles:{ fontSize:9, cellPadding:2 },
+        headStyles:{ fillColor:[220,220,220] },
+        theme: 'grid',
+        margin:{left:14, right:14}
+      });
+      cursorY = doc.lastAutoTable.finalY + 6;
+    } else {
+      doc.setFontSize(10); doc.text('Keine Mitglieder in diesem Modul.', 16, cursorY); cursorY += 8;
+    }
+    if(cursorY > 250){ doc.addPage(); cursorY = 14; }
+  }
+
+  const memberIds = new Set(groups.flatMap(g=> g.members || []));
+  const standalone = vehicles.filter(v=> !memberIds.has(v.id));
+
+  if(standalone.length){
+    doc.setFontSize(12); doc.text('Einzelne Fahrzeuge (nicht in Modulen)', 14, cursorY); cursorY += 6;
+    const rows = standalone.map(v=>{
+      const strength = v.strengthParts ? `${v.strengthParts.a1}/${v.strengthParts.a2}/${v.strengthParts.a3}/${v.strengthParts.a4} (${v.strengthParts.hund||0})` : '—';
+      return [v.bezeichnung, v.typeCode ? (TYPE_MAP.get(v.typeCode) || v.art) : v.art, strength, fmtDateTime(v.arrival)];
+    });
+    doc.autoTable({
+      startY: cursorY,
+      head:[['Bezeichnung','Typ','Stärke','Eintreffzeit']],
+      body: rows,
+      styles:{ fontSize:9, cellPadding:2 },
+      headStyles:{ fillColor:[180,200,255] },
+      margin:{left:14, right:14}
+    });
+    cursorY = doc.lastAutoTable.finalY + 6;
+  } else {
+    doc.setFontSize(10); doc.text('Keine einzelnen Fahrzeuge.', 14, cursorY); cursorY += 8;
+  }
+
+  if(cursorY + 30 > 280) { doc.addPage(); cursorY = 20; }
+  doc.setFontSize(10);
+  doc.text('Abschlussprotokoll erstellt von:', 14, cursorY); cursorY += 6;
+  doc.text(`${BRIEF.leiter || '–'}`, 14, cursorY); cursorY += 12;
+  doc.text(`Erstellt am: ${new Date().toLocaleString()}`, 14, cursorY);
+
+  const ts = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
+  doc.save(`Abschlussprotokoll_${ts}.pdf`);
+
+  try{
+    // save a snapshot to localStorage (user requested to keep full list incl released for final protocol)
+    ls.setItem('br-final-report', JSON.stringify({
+      savedAt: new Date().toISOString(),
+      brief: BRIEF,
+      entries: all
+    }));
+  }catch(e){}
+
+  if(shouldClearAfter){
+    // clear runtime list and reset ids (user requested deletion / reset after protocol)
+    list = [];
+    nextId = 1;
+    render();
+    alert('Bereitstellungsraum wurde aufgelöst. Alle Einträge wurden zurückgesetzt. Abschlussprotokoll wurde erstellt und gespeichert.');
+  }
+}
+
+/* ============== Initiales Rendering ============== */
+populateTypeSelectForOrg('');
+render();
+
+document.getElementById('lageAlertOk')?.addEventListener('click', ()=>{
+  const m = document.getElementById('lageAlertModal'); if(m){ m.classList.remove('show'); m.style.display='none'; }
+  stopLageAlarm();
+});
+</script>
+<script>
+/* ===== UI Zoom Logic ===== */
+(function(){
+  const _ls = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage : {getItem:()=>null, setItem:()=>{}};
+
+  // Read persisted UI scale
+  let ui = parseFloat(_ls.getItem('ui-scale') || '1');
+
+  // First-run defaults for Laptop on large screens
+  if(_ls.getItem('ui-scale') === null){
+    const _mode = document.documentElement.getAttribute('data-mode');
+    if(_mode === 'laptop' && window.innerWidth >= 1600 && window.innerHeight >= 900){
+      ui = 1.06;
+    }
+  }
+
+  const clamp = (v,min,max)=> Math.max(min, Math.min(max, v));
+  const applyUI = ()=> {
+    document.documentElement.style.setProperty('--ui-scale', ui);
+    _ls.setItem('ui-scale', String(ui));
+  };
+  applyUI();
+
+  // Keyboard zoom shortcuts (Ctrl/Cmd + '+' or '-' )
+  document.addEventListener('keydown', (ev)=>{
+    const plus = (ev.key === '+' || ev.key === '=');
+    const minus = (ev.key === '-');
+    const mod = ev.ctrlKey || ev.metaKey;
+    if(mod && (plus || minus)){
+      ev.preventDefault();
+      if(plus){ ui = clamp((ui+0.05), 0.8, 1.3); applyUI(); }
+      if(minus){ ui = clamp((ui-0.05), 0.8, 1.3); applyUI(); }
+    }
+  }, {passive:false});
+
+  // Toolbar zoom buttons (if present)
+  const zi = document.getElementById('btnZoomIn');
+  const zo = document.getElementById('btnZoomOut');
+  if(zi) zi.addEventListener('click', ()=> { ui = clamp((ui+0.05), 0.8, 1.3); applyUI(); });
+  if(zo) zo.addEventListener('click', ()=> { ui = clamp((ui-0.05), 0.8, 1.3); applyUI(); });
+
+  // Types/Strengths modal specific scale
+  let ts = parseFloat(_ls.getItem('types-scale') || (
+    document.documentElement.getAttribute('data-mode') === 'smartphone' ? '0.9' :
+    (document.documentElement.getAttribute('data-mode') === 'tablet' ? '0.95' : '1')
+  ));
+  const applyTS = ()=> {
+    document.documentElement.style.setProperty('--types-scale', ts);
+    _ls.setItem('types-scale', String(ts));
+  };
+  applyTS();
+
+  const sel = document.getElementById('typesZoom');
+  const tminus = document.getElementById('typesZoomMinus');
+  const tplus  = document.getElementById('typesZoomPlus');
+  const clampTS = (v)=> clamp(v, 0.8, 1.3);
+
+  if(sel){
+    sel.value = String(ts);
+    sel.addEventListener('change', ()=> { ts = clampTS(parseFloat(sel.value || '1')); applyTS(); });
+  }
+  if(tminus){ tminus.addEventListener('click', ()=> { ts = clampTS(ts - 0.05); if(sel) sel.value = String(ts); applyTS(); }); }
+  if(tplus){  tplus.addEventListener('click', ()=> { ts = clampTS(ts + 0.05); if(sel) sel.value = String(ts); applyTS(); }); }
+})();</script>
+<!-- Lagemeldung Vorwarnung (2 Minuten) -->
+<div id="lageAlertModal" class="modal" style="display:none">
+  <div class="box" style="border:2px solid #b00020; background: color-mix(in oklab, #ffefef 60%, #ffcccc);">
+    <h2 style="color:#b00020; margin-top:0"><i class="fa-solid fa-triangle-exclamation"></i> Lagemeldung geben</h2>
+    <p style="font-size:1.1rem">In weniger als 2 Minuten ist die nächste Lagemeldung fällig.</p>
+    <div class="footer">
+      <button class="btn" id="lageAlertOk"><i class="fa-solid fa-check"></i> Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<!-- PWA core (no QR) -->
+<script src="lib/NoSleep.min.js"></script>
+<script src="lib/FileSaver.min.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  addEventListener('load', ()=>navigator.serviceWorker.register('./sw.js?v=28').catch(console.warn));
+}
+(function(){
+  let audioUnlocked=false;
+  function unlockAudioOnce(){
+    if (audioUnlocked) return; audioUnlocked=true;
+    try{
+      const a=document.getElementById('beep'); if(a&&a.play){
+        a.muted=true; const p=a.play();
+        if(p&&p.then)p.then(()=>{ try{ a.pause(); a.currentTime=0; a.muted=false; }catch(e){} });
+      }
+    }catch(e){}
+    try{
+      const Ctx=window.AudioContext||window.webkitAudioContext; if(Ctx){
+        const ctx=new Ctx(); if(ctx.state==='suspended'&&ctx.resume) ctx.resume();
+        const o=ctx.createOscillator(), g=ctx.createGain(); o.connect(g); g.connect(ctx.destination);
+        try{o.start();o.stop();}catch(e){} try{ctx.close();}catch(e){}
+      }
+    }catch(e){}
+  }
+  addEventListener('pointerdown', unlockAudioOnce, { once:true, passive:true });
+  addEventListener('touchstart', unlockAudioOnce, { once:true, passive:true });
+})();
+(function(){
+  let wakeLock=null, noSleep=null;
+  async function requestWake(){
+    try{
+      if(!('wakeLock' in navigator)) throw 0;
+      wakeLock = await navigator.wakeLock.request('screen');
+      if (wakeLock && wakeLock.addEventListener) {
+        wakeLock.addEventListener('release', ()=>{});
+      }
+    }catch(e){
+      try{ if(!noSleep&&window.NoSleep) { noSleep = new NoSleep(); noSleep.enable(); } }catch(_){}
+    }
+  }
+  function releaseWake(){
+    try{wakeLock&&wakeLock.release();}catch(e){}; wakeLock=null;
+    try{noSleep&&noSleep.disable();}catch(e){};
+  }
+  function onFirst(){ requestWake(); removeEventListener('pointerdown', onFirst); removeEventListener('touchstart', onFirst); }
+  addEventListener('pointerdown', onFirst, {passive:true});
+  addEventListener('touchstart', onFirst, {passive:true});
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState==='visible') requestWake(); else releaseWake();
+  });
+})();
+window.preventClose = true;
+addEventListener('beforeunload', (e)=>{ if(!window.preventClose) return; e.preventDefault(); e.returnValue=''; return ''; });
+(function(){
+  if (!document.getElementById('beep')) {
+    const a=document.createElement('audio'); a.id='beep'; a.preload='auto';
+    a.innerHTML='<source src="data:audio/mp3;base64,//uQZAAAAAD//wQAAC4AAA" type="audio/mpeg">';
+    document.body.appendChild(a);
+  }
+})();
+(function(){
+  const LS_KEY_PREFIX = 'br_lage_ack_';
+  function todayKey(){
+    try{
+      if (window.BR && typeof BR.getCycleKey==='function') return 'cycle_' + BR.getCycleKey();
+      if (typeof window.getCycleKey==='function') return 'cycle_' + window.getCycleKey();
+    }catch(e){}
+    const d=new Date(); const y=d.getFullYear(); const m=('0'+(d.getMonth()+1)).slice(-2); const day=('0'+d.getDate()).slice(-2);
+    return `day_${y}-${m}-${day}`;
+  }
+  function acked(){ return !!localStorage.getItem(LS_KEY_PREFIX + todayKey()); }
+  function setAck(){ localStorage.setItem(LS_KEY_PREFIX + todayKey(), '1'); }
+  function hide(el){
+    try{ el.style.display='none'; }catch(e){}
+    try{
+      const closeBtn = el.querySelector('[data-close], .close, .btn-close, [aria-label="Schließen"]');
+      if (closeBtn) closeBtn.click();
+    }catch(e){}
+  }
+  const mo = new MutationObserver(()=>{
+    document.querySelectorAll('*').forEach(node=>{
+      try{
+        if (!(node instanceof HTMLElement)) return;
+        const text = (node.textContent||'').toLowerCase();
+        if (/(lage\\s*meldung|lagemeldung)/.test(text) && node.querySelector && node.querySelector('button, [role="button"], .btn')){
+          const box = node;
+          if (acked()) { hide(box); return; }
+          try{ const a=document.getElementById('beep'); a && a.play && a.play().catch(()=>{}); }catch(e){}
+          const btns = box.querySelectorAll('button, [role="button"], .btn');
+          btns.forEach(b=>{
+            const t=(b.textContent||'').trim().toLowerCase();
+            if (/(verstanden|ok|bestätigen|confirm)/.test(t)){
+              if (b.dataset.brAckBound) return;
+              b.dataset.brAckBound='1';
+              b.addEventListener('click', ()=>{ setAck(); hide(box); }, {capture:true});
+              b.addEventListener('touchend', ()=>{ setAck(); hide(box); }, {capture:true, passive:true});
+            }
+          });
+        }
+      }catch(e){}
+    });
+  });
+  mo.observe(document.documentElement, { childList:true, subtree:true });
+  setTimeout(()=>mo.takeRecords(), 500);
+})();
+</script>
+
+</body>
+</html>
+
+
+
+
+
